@@ -109,6 +109,8 @@ def service_action(action):
     result = run_cmd(cmd, use_sudo=True, check=False)
     if result.returncode != 0:
         warning(f"Failed to {action} tor service: {result.stderr.strip()}")
+        return False
+    return True
 
 def detect_package_manager():
     """Detect available package manager"""
@@ -488,10 +490,16 @@ def signal_handler(sig, frame):
     sys.exit(128 + sig)
 
 def initialize_environment():
-    """Initialize tor environment"""
-    service_action("start")
-    log("Tor service started. Please wait for Tor to establish connection.")
-    log("Configure your browser to use Tor proxy (127.0.0.1:9050) for anonymity.")
+    """Start the system Tor service. Returns True if the start command succeeded."""
+    started = service_action("start")
+    if started:
+        log("Tor service started. Please wait for Tor to establish connection.")
+    else:
+        warning("Could not start the Tor service. TorNet will only work if Tor "
+                f"is already listening on {TOR_SOCKS_HOST}:{TOR_SOCKS_PORT}.")
+    log(f"Only applications you configure to use the SOCKS proxy "
+        f"{TOR_SOCKS_HOST}:{TOR_SOCKS_PORT} (with remote DNS) go through Tor.")
+    return started
 
 def main():
     """Main function"""
