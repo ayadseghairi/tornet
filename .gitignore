@@ -1,3 +1,6 @@
+# Test suite: kept on the maintainer's machine only, never published
+tests/
+
 # Python build and cache output
 __pycache__/
 *.py[cod]
