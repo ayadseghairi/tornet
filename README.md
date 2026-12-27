@@ -1,9 +1,59 @@
 # TorNet
 
+> [!WARNING]
+> **Do not install or use TorNet 2.2.1 or earlier.** These versions can
+> reveal your real IP address (`tornet --ip` falls back to a direct
+> connection), leak DNS lookups outside Tor, stop the system Tor service
+> on Ctrl+C, and kill unrelated processes whose command line contains
+> "tornet". The Docker setup is an open proxy. A fixed release, 2.2.2, is
+> being prepared but **has not been published yet**. Until it is, uninstall
+> TorNet (`pip uninstall python-tornet`).
+
 Automates IP address rotation via the Tor network.  
 Published on [PyPI](https://pypi.org/project/python-tornet/) · 252 ⭐
 
 [![Made in Algeria](https://www.madeinalgeria.dev/badge/tornet.svg)](https://www.madeinalgeria.dev/projects/tornet)
+
+## What TorNet does and does not do
+
+- Only traffic from applications you configure to use the SOCKS port
+  (`127.0.0.1:9050`, with remote DNS) goes through Tor. Everything else on
+  your machine connects directly.
+- TorNet does not make you anonymous. Changing the exit IP does not by
+  itself increase anonymity. For browsing, use Tor Browser.
+- TorNet does not guarantee that Tor can connect from a censored network.
+
+## What 2.2.2 fixes (not released yet)
+
+- `tornet --ip` and `ma_ip()` only check through Tor. If Tor is not
+  reachable they fail and never fall back to a direct connection.
+- DNS lookups go through Tor (`socks5h`), and proxy environment variables
+  (`HTTPS_PROXY`, `NO_PROXY`, ...) cannot change the route.
+- No clear-text connectivity check to google.com at start.
+- Ctrl+C never stops the system Tor service. `--stop` only stops TorNet
+  rotation loops started by you, and never kills processes by name.
+- Docker: the SOCKS port is published on `127.0.0.1` only, and Tor accepts
+  clients only from localhost and the compose subnet.
+
+Full details: [CHANGELOG.md](CHANGELOG.md).
+
+## Still not fixed in 2.2.2
+
+- Starting TorNet and every "IP change" still run `sudo systemctl start` /
+  `reload tor` on the **system** Tor service.
+- An "IP change" is a Tor reload, not a new-identity request, and nothing
+  checks the result: the exit IP may stay the same.
+- Nothing checks that Tor has finished connecting (bootstrapping).
+- `--auto-fix` installs packages without asking again, once you pass the
+  flag.
+- `--stop` only finds loops started by 2.2.2 or later, in the same PID
+  namespace (for example, not loops running inside a container).
+- Docker is unsupported: the container is a plain Tor proxy and does not
+  rotate IPs. See [DOCKER.md](DOCKER.md).
+- On Python 3.6, starting a rotation run fails with a `TypeError` (as in
+  2.2.1). The tests pass on Python 3.7 to 3.15.
+
+These are planned for TorNet 3.0.
 
 ## Installation
 ```bash
@@ -17,24 +67,10 @@ yay -S python-tornet  # Arch Linux
 ```bash
 tornet --interval 60 --count 10   # Change IP every 60s, 10 times
 tornet --interval 60 --count 0    # Change IP indefinitely
-tornet --ip                        # Show current IP
+tornet --ip                        # Show the IP seen through Tor
 tornet --stop                      # Stop TorNet loops (Tor keeps running)
-tornet --auto-fix                  # Fix missing dependencies
+tornet --auto-fix                  # Install missing dependencies
 ```
-
-## Safety notes
-
-- Only traffic from applications you configure to use the SOCKS port
-  (`127.0.0.1:9050`) goes through Tor. Everything else on your machine
-  connects directly.
-- TorNet does not make you anonymous. Changing the exit IP does not by
-  itself increase anonymity. For browsing, use Tor Browser.
-- `tornet --ip` only checks through Tor. If Tor is not reachable it fails
-  and never falls back to a direct connection.
-- Since 2.2.2, `--stop` and Ctrl+C never stop the system Tor service.
-- Docker is unsupported in 2.2.2 (plain Tor proxy, no IP rotation): see
-  [DOCKER.md](DOCKER.md).
-- Tested on Python 3.15 only. See [CHANGELOG.md](CHANGELOG.md).
 
 ## Verify Your IP
 ```bash
@@ -46,7 +82,7 @@ curl --socks5-hostname 127.0.0.1:9050 https://check.torproject.org/api/ip
 from tornet import ma_ip, change_ip, initialize_environment, change_ip_repeatedly
 
 initialize_environment()
-print("Current IP:", ma_ip())
+print("Current IP:", ma_ip())   # None if Tor is not reachable
 print("New IP:", change_ip())
 change_ip_repeatedly(60, 10)
 ```

@@ -1,10 +1,10 @@
 # Changelog
 
-## 2.2.2 (unreleased): security hotfix
+## 2.2.2 (not released yet): security hotfix
 
-Upgrade recommended. This release fixes problems that could reveal your real
-IP address, leak DNS lookups outside Tor, expose an open proxy, or stop
-services and processes you did not ask TorNet to touch.
+This release fixes problems that could reveal your real IP address, leak
+DNS lookups outside Tor, expose an open proxy, or stop services and
+processes you did not ask TorNet to touch. Do not use 2.2.1 or earlier.
 
 ### Security fixes
 
@@ -69,9 +69,15 @@ services and processes you did not ask TorNet to touch.
 - `from tornet import ma_ip` works again. The README and website documented
   it, but it raised `ImportError`. It is the same function as
   `get_current_ip()`.
+- If the Tor service fails to start, TorNet now says so, instead of
+  printing "Tor service started". `initialize_environment()` returns
+  whether the start command succeeded. The start message no longer says
+  the proxy is "for anonymity".
+- `--stop` no longer crashes if a loop exits and removes its PID file while
+  `--stop` is running.
 - Removed `tornet/test_sample.py`: it was a script that, if collected by
   pytest, would start Tor with sudo and loop forever. Added a real test
-  suite under `tests/`.
+  suite under `tests/`; the sdist ships it complete.
 
 ### Known limits (not changed in 2.2.2; planned for 3.0)
 
@@ -82,6 +88,17 @@ services and processes you did not ask TorNet to touch.
   that Tor has finished bootstrapping.
 - `--auto-fix` still installs packages without asking again, once you pass
   the flag.
+- `--stop` only works in the same PID namespace as the loop. Run from
+  outside (for example on the host, for a loop inside a container or
+  sandbox), it sees a PID that does not match, does not signal anything,
+  and removes that loop's PID file as stale. That loop must then be
+  stopped with Ctrl+C or `kill`.
+- On Python 3.6, starting a rotation run fails with a `TypeError`
+  (`subprocess.run(capture_output=...)` needs Python 3.7), as in 2.2.1.
+  `python_requires` still says `>=3.6`.
+- The package still ships `tornet/utils.py`, an unused helper that would
+  install pip, requests and tor with sudo if run directly. Nothing imports
+  it.
 - Only traffic from applications configured to use the SOCKS port
   (`127.0.0.1:9050`) goes through Tor. Everything else connects directly.
   TorNet does not make you anonymous, and changing exit IPs does not by
@@ -89,9 +106,37 @@ services and processes you did not ask TorNet to touch.
 
 ### Tested
 
-- The test suite ran on **CPython 3.15.3 only** (Linux, requests 2.34.2,
-  PySocks 1.7.1, pytest 9.2.0, PyYAML 6.0.5).
-- `python_requires` still says `>=3.6`, unchanged from 2.2.1, but **no
-  other Python version was tested**. 3.0 will require Python 3.11 or newer.
-- Docker: the image was built and its SOCKS policy tested with Podman 6.2.1
-  only. Reaching the port from the host through Docker was not tested.
+Everything below was run on Linux (Fedora, kernel 7.3) before release.
+
+- **Test suite** (48 tests; 45 at the time of the multi-version runs):
+  - CPython 3.8.20, 3.9.25, 3.10.22, 3.11.18, 3.12.16, 3.13.18, 3.14.11 and
+    3.15.3: all passed, none skipped.
+  - CPython 3.7.17 (`python:3.7-slim` container): all passed except two
+    skips (no `importlib.metadata` before 3.8; one test cannot run as root).
+  - CPython 3.6.15 (`python:3.6-slim` container): 5 failures, from
+    `subprocess.run` options that need Python 3.7. TorNet's own `run_cmd`
+    fails the same way.
+- **Packaging:** sdist and wheel built with `python -m build`, `twine check`
+  passed for both, and the wheel installed in a clean virtualenv. The suite
+  passed against the installed wheel with no repository source on the path.
+- **Real Tor (0.4.9.18, run as a normal user on 127.0.0.1:9050):**
+  `--ip` with Tor running printed an address that check.torproject.org
+  confirmed is a Tor exit. With Tor stopped it exited 12 and printed no
+  address. A two-cycle rotation run, Ctrl+C on a running loop (exit 130,
+  PID file removed, Tor left running), and `--stop` (stopped the loop with
+  SIGTERM, Tor left running) all behaved as described.
+  - `sudo` was replaced by a stub that logs and refuses, so the
+    `systemctl start` / `reload tor` steps were **not** exercised. Not
+    verified: that a real reload changes the exit IP.
+- **Network capture:** each run above ran in its own network namespace
+  whose only route out was the forwarded Tor port. Traffic was captured on
+  every interface inside the namespace, including loopback. The host's
+  systemd-resolved and D-Bus sockets were hidden, so any name lookup would
+  have shown up as DNS packets; a positive control confirmed that DNS
+  lookups and outbound TCP are captured. Result: TorNet sent **nothing**
+  except TCP to 127.0.0.1:9050, and **no DNS**. On the host loopback, every
+  SOCKS5 request carried a hostname (`api.ipify.org`) for Tor to resolve,
+  and none carried a pre-resolved IP.
+- **Docker:** the image was built and its SOCKS policy tested with Podman
+  6.2.1 only. Not verified: reaching the port from the host through
+  Docker's `127.0.0.1` publish.
