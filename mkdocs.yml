@@ -19,9 +19,18 @@ nav:
   - Security: security.md
   - Changelog: changelog.md
 
-# Keep the build requirements file out of the published site.
+# Keep the build requirements file and the project's internal documents
+# (threat model, Tor reference, sources, requirements, decision records)
+# out of the published site. Any other page that is not in "nav" makes the
+# strict build fail (validation.omitted_files), so nothing new is published
+# by accident.
 exclude_docs: |
   requirements.txt
+  requirements.md
+  sources.md
+  threat-model.md
+  tor-reference.md
+  decisions/
 
 markdown_extensions:
   - admonition

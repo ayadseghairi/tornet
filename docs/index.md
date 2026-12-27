@@ -1,8 +1,16 @@
 # TorNet
 
-This documentation covers **TorNet 2.2.2**, the current release on
+This documentation covers **TorNet 2.2.2**, the stable release on
 [PyPI](https://pypi.org/project/python-tornet/) (package name
 `python-tornet`).
+
+!!! note "TorNet 3.0.0rc1"
+    3.0.0rc1 is a release candidate (a pre-release for testing) and works
+    differently: it runs its own Tor instead of the system service. These
+    pages do not cover it; see the
+    [3.0.0rc1 README](https://github.com/ayadseghairi/tornet/blob/v3.0.0rc1/README.md).
+    `pipx install python-tornet` installs 2.2.2; the release candidate
+    needs `pipx install python-tornet==3.0.0rc1`.
 
 TorNet is a Linux command-line tool and Python library. It asks the Tor
 service on your machine to change its exit IP address on a schedule, and
