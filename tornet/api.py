@@ -57,6 +57,7 @@ def build_options(socks_port=None, timeout=None, foreground=False, tor_binary=No
         opts.proxy_summary = p.summary()
         scheme = p.scheme
     combos.check(set(opts.transports), scheme, auth=bool(proxy and p.username))
+    opts.quiet_log = bool(chosen) or bool(proxy and not p.is_loopback)
     if chosen:
         from . import pt
         binary = pt.find(settings.pt_binary)

@@ -46,6 +46,13 @@ class TorConfig:
     socks_host: str = "127.0.0.1"
     socks_policy: list = field(default_factory=list)   # container only (RC3)
     extra_lines: list = field(default_factory=list)    # proxy and bridge lines, already quoted
+    log_level: str = "notice"                          # "err" with bridges or a remote proxy
+
+
+def _log_level(level):
+    if level not in ("notice", "warn", "err"):
+        raise ConfigError("Unsupported Tor log level.")
+    return level
 
 
 def render(cfg):
@@ -63,7 +70,7 @@ def render(cfg):
         "ControlPort 0",
         f"ControlSocket {quote(cfg.control_socket)}",
         "CookieAuthentication 1",
-        f"Log {quote('notice file ' + plain_path(cfg.log_file, 'log file'))}",
+        f"Log {quote(_log_level(cfg.log_level) + ' file ' + plain_path(cfg.log_file, 'log file'))}",
         "SafeLogging 1",
         f"PidFile {quote(cfg.pid_file)}",
         "RunAsDaemon 0",

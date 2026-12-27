@@ -126,6 +126,13 @@ and states what TorNet does about each.
   remote SOCKS5 or HTTP CONNECT proxy does not hide Tor from network
   inspection, and proxy passwords cross the network unencrypted. The proxy
   operator sees the user's IP address and that they use Tor.
+- **Someone who can read the user's files.** Tor's own cache in TorNet's
+  data directory (`state`, `cached-descriptors`) keeps the addresses of the
+  bridges it used, as Tor needs them; the files are `0600` in a `0700`
+  directory. `tornet bridge clear` does not erase that cache. Tor's log no
+  longer contains them: with bridges or a remote proxy, TorNet makes Tor log
+  errors only, because Tor 0.4.9.18 wrote a bridge address into its notice
+  log despite `SafeLogging 1`.
 - **Platforms other than Linux** (Windows, macOS), which 3.0 does not support.
 
 ## 7. Assumptions

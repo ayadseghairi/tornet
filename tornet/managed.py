@@ -114,6 +114,10 @@ class StartOptions:
     transports: list = field(default_factory=list)
     proxy_summary: str = None
     pt_version: str = None
+    # Tor writes bridge and proxy addresses into warn/notice log lines even
+    # with SafeLogging 1 (observed with Tor 0.4.9.18). With bridges or a
+    # proxy on another machine, Tor therefore logs errors only.
+    quiet_log: bool = False
     foreground: bool = False
 
 
@@ -203,8 +207,13 @@ def start(opts, report=print):
         lay = layout()
         if lay.control_socket.exists() or lay.control_socket.is_symlink():
             lay.control_socket.unlink()
+        # Start every run with a fresh Tor log, so an earlier run (for
+        # example one with bridges) leaves nothing behind in it.
+        if lay.log_file.exists() or lay.log_file.is_symlink():
+            lay.log_file.unlink()
         cfg = TorConfig(data_dir=str(lay.data_dir), control_socket=str(lay.control_socket),
                         socks_port=opts.socks_port, log_file=str(lay.log_file),
+                        log_level="err" if opts.quiet_log else "notice",
                         pid_file=str(lay.pid_file), socks_host=opts.socks_host,
                         socks_policy=list(opts.socks_policy), extra_lines=list(opts.extra_lines))
         torrc_text = render(cfg)
