@@ -1,6 +1,9 @@
 # Changelog
 
-## 3.0.0rc1 (release candidate, not released)
+## 3.0.0rc1 (2026-12-27): release candidate
+
+A pre-release for testing; 2.2.2 stays the stable version. Install it with
+`pipx install python-tornet==3.0.0rc1`.
 
 Breaking changes:
 

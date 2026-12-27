@@ -1,10 +1,13 @@
 # TorNet
 
-> **TorNet 3.0.0rc1 is a release candidate on this branch and is not
-> released.** The latest release is **2.2.2**. If you use 2.2.1 or earlier,
-> upgrade now (`pipx upgrade python-tornet` or
-> `pip install --upgrade python-tornet`): those versions can reveal your
-> real IP address and leak DNS lookups.
+> **This README describes TorNet 3.0.0rc1, a release candidate (a
+> pre-release for testing).** The stable version is **2.2.2**: a plain
+> `pipx install python-tornet` still installs 2.2.2, because pip skips
+> pre-releases unless you ask for one. To try the release candidate:
+> `pipx install python-tornet==3.0.0rc1`. For 2.2.2, see its
+> [README](https://github.com/ayadseghairi/tornet/blob/v2.2.2/README.md).
+> If you use 2.2.1 or earlier, upgrade: those versions can reveal your real
+> IP address and leak DNS lookups.
 
 TorNet starts, checks and stops Tor on Linux, from the command line or from
 Python. It runs its own Tor process, waits until Tor is really connected,
@@ -42,7 +45,7 @@ distribution. TorNet never installs anything itself.
 
 ```bash
 sudo dnf install tor        # Fedora (or: sudo apt install tor, sudo pacman -S tor)
-pipx install python-tornet  # or inside a virtual environment: pip install python-tornet
+pipx install python-tornet==3.0.0rc1  # release candidate; in a virtual environment: pip install python-tornet==3.0.0rc1
 ```
 
 Do not use `sudo pip` or `--break-system-packages`. pip and pipx install
@@ -149,7 +152,7 @@ tornet bridge clear
   bridge. Without a proxy, **meek_lite and Snowflake look up host names
   with your normal DNS resolver and connect directly to their servers**
   (a CDN, the Snowflake broker, STUN servers, Snowflake volunteers) before
-  Tor is connected. See the [threat model](docs/threat-model.md#4a-what-each-transport-sends-outside-tor-before-tor-is-connected).
+  Tor is connected. See the [threat model](https://github.com/ayadseghairi/tornet/blob/v3.0.0rc1/docs/threat-model.md#4a-what-each-transport-sends-outside-tor-before-tor-is-connected).
 - Combinations of transport and proxy that did not pass TorNet's tests are
   refused, including every Snowflake proxy combination and WebTunnel.
 - **Measured failures** (Tor 0.4.9.18, Lyrebird 0.10.0, the Tor Expert
@@ -165,7 +168,7 @@ tornet bridge clear
     reported the failure (exit 12).
 - With bridges and a password-protected proxy, TorNet URL-encodes the user
   name and password, because Tor hands them to Lyrebird inside a URL
-  without encoding them ([details](docs/tor-reference.md#proxy-passwords-with-bridges-e3b)).
+  without encoding them ([details](https://github.com/ayadseghairi/tornet/blob/v3.0.0rc1/docs/tor-reference.md#proxy-passwords-with-bridges-e3b)).
 
 ### Podman
 
@@ -251,8 +254,8 @@ tool fails. In short:
   SOCKS port, hide that you use Tor, guarantee a connection through
   censorship, protect a compromised machine, or make you anonymous.
 
-Read the full [threat model](docs/threat-model.md). To report a security
-problem, see [SECURITY.md](SECURITY.md); please do not open a public issue.
+Read the full [threat model](https://github.com/ayadseghairi/tornet/blob/v3.0.0rc1/docs/threat-model.md). To report a security
+problem, see [SECURITY.md](https://github.com/ayadseghairi/tornet/blob/v3.0.0rc1/SECURITY.md); please do not open a public issue.
 
 ## License
 
