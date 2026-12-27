@@ -29,3 +29,6 @@ bridges*.txt
 *.patch
 *.diff
 scratch/
+
+# MkDocs build output
+site/

@@ -1,0 +1,2 @@
+# Documentation build only (Read the Docs and local "mkdocs build").
+mkdocs==1.6.1

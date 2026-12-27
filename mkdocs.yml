@@ -1,0 +1,35 @@
+site_name: TorNet
+site_description: Documentation for TorNet 2.2.2, a Linux command-line tool that changes the Tor exit IP on a schedule.
+site_url: !ENV [READTHEDOCS_CANONICAL_URL, ""]
+repo_url: https://github.com/ayadseghairi/tornet
+edit_uri: ""
+copyright: TorNet is released under the MIT license.
+
+theme:
+  name: readthedocs
+  # Do not load highlight.js from a CDN: readers' browsers would contact a
+  # third party. Code blocks are shown without colours instead.
+  highlightjs: false
+
+nav:
+  - Home: index.md
+  - Installation: installation.md
+  - Usage: usage.md
+  - Known limits: limits.md
+  - Security: security.md
+  - Changelog: changelog.md
+
+# Keep the build requirements file out of the published site.
+exclude_docs: |
+  requirements.txt
+
+markdown_extensions:
+  - admonition
+  - toc:
+      permalink: true
+
+validation:
+  omitted_files: warn
+  absolute_links: warn
+  unrecognized_links: warn
+  anchors: warn
