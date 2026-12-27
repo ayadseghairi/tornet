@@ -222,13 +222,6 @@ def is_tor_running():
     
     return False
 
-def get_current_ip():
-    """Get current public IP address"""
-    if is_tor_running():
-        return get_ip_via_tor()
-    else:
-        return get_ip_direct()
-
 TOR_SOCKS_HOST = "127.0.0.1"
 TOR_SOCKS_PORT = 9050
 IP_CHECK_URL = "https://api.ipify.org"
@@ -267,15 +260,14 @@ def get_ip_via_tor():
         warning("Having trouble connecting to the Tor network. Please wait a moment.")
         return None
 
-def get_ip_direct():
-    """Get IP address directly (without Tor)"""
-    try:
-        response = requests.get('https://api.ipify.org', timeout=10)
-        response.raise_for_status()
-        return response.text.strip()
-    except requests.RequestException:
-        warning("Having trouble fetching IP address. Please check your internet connection.")
-        return None
+def get_current_ip():
+    """Return the public IP address seen through Tor, or None.
+
+    Fails closed: if Tor's SOCKS port cannot be used, this returns None.
+    It never falls back to a direct connection, which would reveal the
+    real IP address.
+    """
+    return get_ip_via_tor()
 
 def change_ip():
     """Change IP by reloading Tor service"""
@@ -379,8 +371,11 @@ def main():
 
     if args.ip:
         ip = get_current_ip()
-        if ip:
-            print_ip(ip)
+        if not ip:
+            error(f"Could not get an IP address through Tor at "
+                  f"{TOR_SOCKS_HOST}:{TOR_SOCKS_PORT}. Is Tor running and "
+                  f"bootstrapped? Not falling back to a direct connection.", 12)
+        print_ip(ip)
         return
 
     if args.auto_fix:
