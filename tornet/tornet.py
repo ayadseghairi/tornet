@@ -14,6 +14,8 @@ import subprocess
 import signal
 import shutil
 import random
+import stat
+import atexit
 
 TOOL_NAME = "tornet"
 VERSION = "2.2.1"
@@ -321,20 +323,146 @@ def auto_fix():
     ensure_tor()
     log("Auto-fix complete")
 
-def stop_services():
-    """Stop tor service and tornet processes"""
-    service_action("stop")
+# --- Tracking our own rotation loops -------------------------------------
+#
+# `tornet --stop` must only stop TorNet rotation loops started by this
+# user. Each loop writes a PID file holding its PID and its process start
+# time (from /proc). `--stop` signals a PID only if the process still has
+# the same start time, belongs to the same user and is running tornet, so
+# a reused PID is never signalled. Tor itself is never stopped.
+
+PIDFILE_PREFIX = "loop-"
+PIDFILE_SUFFIX = ".pid"
+_own_pidfile = None
+
+
+def runtime_dir():
+    """Private (0700) per-user directory for PID files."""
+    base = os.environ.get("XDG_RUNTIME_DIR")
+    if base and os.path.isdir(base) and os.stat(base).st_uid == os.getuid():
+        path = os.path.join(base, TOOL_NAME)
+    else:
+        path = os.path.join(os.path.expanduser("~"), ".local", "state", TOOL_NAME)
+    os.makedirs(path, mode=0o700, exist_ok=True)
+    st = os.lstat(path)
+    if not stat.S_ISDIR(st.st_mode) or st.st_uid != os.getuid():
+        raise OSError(f"{path} is not a directory owned by the current user")
+    if stat.S_IMODE(st.st_mode) != 0o700:
+        os.chmod(path, 0o700)
+    return path
+
+
+def proc_start_time(pid):
+    """Start time of a process in clock ticks since boot, or None if gone."""
     try:
-        subprocess.run(["pkill", "-f", TOOL_NAME], check=False, capture_output=True)
-    except:
-        pass
-    log(f"Tor services and {TOOL_NAME} processes stopped.")
+        with open(f"/proc/{pid}/stat", "r") as f:
+            data = f.read()
+    except OSError:
+        return None
+    # Field 2 (comm) may contain spaces; fields after it start past ')'.
+    fields = data[data.rindex(")") + 2:].split()
+    return int(fields[19])  # field 22: starttime
+
+
+def proc_is_tornet(pid):
+    """True if /proc/<pid>/cmdline looks like a tornet CLI process."""
+    try:
+        with open(f"/proc/{pid}/cmdline", "rb") as f:
+            argv = [a.decode(errors="replace") for a in f.read().split(b"\0") if a]
+    except OSError:
+        return False
+    if any(os.path.basename(a) == TOOL_NAME for a in argv[:2]):
+        return True
+    for i, arg in enumerate(argv[:-1]):
+        if arg == "-m" and argv[i + 1] in (TOOL_NAME, f"{TOOL_NAME}.tornet"):
+            return True
+    return False
+
+
+def proc_uid(pid):
+    try:
+        return os.stat(f"/proc/{pid}").st_uid
+    except OSError:
+        return None
+
+
+def write_pidfile():
+    """Record this process as a running rotation loop. Best effort."""
+    global _own_pidfile
+    try:
+        directory = runtime_dir()
+        pid = os.getpid()
+        path = os.path.join(directory, f"{PIDFILE_PREFIX}{pid}{PIDFILE_SUFFIX}")
+        tmp = path + ".tmp"
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600)
+        with os.fdopen(fd, "w") as f:
+            f.write(f"{pid} {proc_start_time(pid)}\n")
+        os.replace(tmp, path)
+        _own_pidfile = path
+        atexit.register(remove_pidfile)
+    except OSError as e:
+        warning(f"Could not write PID file ({e}); 'tornet --stop' will not find this process.")
+
+
+def remove_pidfile():
+    global _own_pidfile
+    if _own_pidfile:
+        try:
+            os.unlink(_own_pidfile)
+        except OSError:
+            pass
+        _own_pidfile = None
+
+
+def stop_services():
+    """Stop TorNet rotation loops started by this user.
+
+    Since 2.2.2 this never stops the Tor service and never kills processes
+    by name.
+    """
+    try:
+        directory = runtime_dir()
+    except OSError as e:
+        error(f"Cannot open TorNet runtime directory: {e}", 13)
+    stopped = 0
+    for name in sorted(os.listdir(directory)):
+        if not (name.startswith(PIDFILE_PREFIX) and name.endswith(PIDFILE_SUFFIX)):
+            continue
+        path = os.path.join(directory, name)
+        if not stat.S_ISREG(os.lstat(path).st_mode):
+            continue
+        try:
+            with open(path, "r") as f:
+                pid_text, start_text = f.read().split()
+            pid, start = int(pid_text), int(start_text)
+        except (OSError, ValueError):
+            warning(f"Removing unreadable PID file {name}.")
+            os.unlink(path)
+            continue
+        if pid == os.getpid():
+            continue
+        if (proc_start_time(pid) == start and proc_uid(pid) == os.getuid()
+                and proc_is_tornet(pid)):
+            try:
+                os.kill(pid, signal.SIGTERM)
+                stopped += 1
+                continue
+            except ProcessLookupError:
+                pass
+        # Gone, or the PID now belongs to a different process: never signal it.
+        log(f"Removing stale PID file for process {pid} (not signalled).")
+        os.unlink(path)
+    log(f"Stopped {stopped} {TOOL_NAME} rotation loop(s).")
+    log("Tor itself was not stopped. To stop the system Tor service, run: "
+        "sudo systemctl stop tor")
+
 
 def signal_handler(sig, frame):
-    """Handle interrupt signals"""
-    stop_services()
-    print(f"\n{white} [{red}!{white}] {red}Program terminated by user.{reset}")
-    sys.exit(0)
+    """Exit cleanly on Ctrl+C / SIGTERM. Never stops Tor or other processes."""
+    remove_pidfile()
+    if sig == signal.SIGINT:
+        print(f"\n{white} [{red}!{white}] {red}Program terminated by user.{reset}")
+    sys.exit(128 + sig)
 
 def initialize_environment():
     """Initialize tor environment"""
@@ -345,6 +473,7 @@ def initialize_environment():
 def main():
     """Main function"""
     signal.signal(signal.SIGINT, signal_handler)
+    signal.signal(signal.SIGTERM, signal_handler)
     signal.signal(signal.SIGQUIT, signal_handler)
 
     parser = argparse.ArgumentParser(description="TorNet - Automate IP address changes using Tor")
@@ -352,7 +481,7 @@ def main():
     parser.add_argument('--count', type=int, default=10, help='Number of times to change IP. If 0, change IP indefinitely')
     parser.add_argument('--ip', action='store_true', help='Display current IP address and exit')
     parser.add_argument('--auto-fix', action='store_true', help='Automatically install missing dependencies')
-    parser.add_argument('--stop', action='store_true', help='Stop all Tor services and tornet processes')
+    parser.add_argument('--stop', action='store_true', help='Stop TorNet rotation loops started by this user (does not stop Tor)')
     parser.add_argument('--version', action='version', version=f'%(prog)s {VERSION}')
     
     args = parser.parse_args()
@@ -384,6 +513,7 @@ def main():
         error("requests package not found. Run with --auto-fix to install automatically.", 11)
 
     print_banner()
+    write_pidfile()
     initialize_environment()
     
     # Wait for tor to establish connection
