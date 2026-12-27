@@ -17,8 +17,16 @@ import random
 import stat
 import atexit
 
+try:
+    from ._version import __version__
+except ImportError:  # run as a plain script: python tornet/tornet.py
+    _ns = {}
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "_version.py")) as _f:
+        exec(_f.read(), _ns)
+    __version__ = _ns["__version__"]
+
 TOOL_NAME = "tornet"
-VERSION = "2.2.1"
+VERSION = __version__
 
 green = "\033[92m"
 red = "\033[91m"
