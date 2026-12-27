@@ -32,6 +32,7 @@ the goals below, the feature loses.
 | A4 | Tor control access (control socket or port, auth cookie) | Whoever controls Tor can read its state, change its configuration, and point it elsewhere. |
 | A5 | Local files (configuration, state, logs) | Anyone who reads them later may learn A1–A3. |
 | A6 | The user's system (packages, system Tor, other processes) | TorNet must not break it or make changes the user did not approve. |
+| A7 | The upstream proxy address, if the user sets one | Like a bridge, a private proxy or SSH server the user relies on can be blocked once it is known, and it can point to the user. |
 
 ## 3. Adversaries (from whom)
 
@@ -43,15 +44,16 @@ the goals below, the feature loses.
 | T4 | **Devices on the same LAN** | Can reach ports bound to non-loopback addresses. | Use an exposed SOCKS port as an open proxy. Control Tor. |
 | T5 | **Someone who later gets the user's files** (device seizure, backup, a log pasted into a bug report) | Reads disk contents and logs after the fact. | Learn A1, A3, and that Tor was used. |
 | T6 | **Package-ecosystem attackers** | Publish look-alike packages, as in issue #15, where a user installed an unrelated "python-signal" package to fix an error. | Get code running on the user's machine. |
+| T7 | **The operator of an upstream proxy** (only when `--proxy` is used) | Sees the user's real IP address, the Tor relays they connect to (so it knows they use Tor), and the timing and volume of their traffic. Can block or delay it, or hand records to others. Cannot read the content: that is inside Tor's encryption. | Learn A1 and that the user uses Tor. Block access. |
 
 ## 4. Security goals (what TorNet 3.0 does)
 
 | ID | Goal | How |
 |----|------|-----|
-| G1 | **Fail closed.** | TorNet never falls back to a direct connection. If Tor is not reachable, or has not reached bootstrap 100%, every TorNet operation that would send traffic fails with an error. `status` reports CONNECTED only at bootstrap phase 100 (see [tor-reference.md](tor-reference.md)). |
+| G1 | **Fail closed.** | TorNet never falls back to a direct connection. If Tor is not reachable, or has not reached bootstrap 100%, every TorNet operation that would send traffic fails with an error. `status` reports CONNECTED only at bootstrap phase 100 (see [tor-reference.md](tor-reference.md)). With `--proxy`, Tor is started with `Socks5Proxy` from the first moment, so it never tries a direct connection. If the proxy is down or wrong, TorNet's bootstrap timeout reports NOT CONNECTED. |
 | G2 | **DNS through Tor.** | TorNet's own requests use `socks5h`, so Tor resolves hostnames. Proxy environment variables (`HTTPS_PROXY`, `NO_PROXY`, ...) are ignored. |
 | G3 | **Local-only control and proxy.** | SOCKS binds to `127.0.0.1` only. Control uses a Unix socket in a 0700 directory, or a loopback port. Authentication is SAFECOOKIE, never the deprecated COOKIE method and never no-auth. |
-| G4 | **Secrets stay out of output.** | Bridge lines, cookies, passwords and the user's real IP are never written to logs, error messages or status output. Bridge lines are shown masked. The `HOST` and `HOSTADDR` fields of Tor bootstrap warnings are redacted, because they can contain a bridge address. |
+| G4 | **Secrets stay out of output.** | Bridge lines, cookies, passwords and the user's real IP are never written to logs, error messages or status output. Bridge lines, and an upstream proxy address that is not on loopback, are shown masked. The `HOST` and `HOSTADDR` fields of Tor bootstrap warnings are redacted, because they can contain a bridge address. |
 | G5 | **Private files.** | Configuration and data directories are created 0700 and files 0600. TorNet refuses to use them if they are owned by another user or readable by others. |
 | G6 | **Don't disturb the system.** | TorNet never stops, restarts or reconfigures system Tor. Managed mode uses its own DataDirectory and a non-default SOCKS port, never 9050. TorNet never installs packages, runs `pip`, uses `sudo`, or changes system files without explicit consent. It prints the commands for the user to run instead. |
 | G7 | **No phoning home.** | No telemetry, analytics, update checks or automatic crash uploads. TorNet makes no network connection of its own except through Tor, and only when the user asks for one (for example an IP check). |
@@ -71,6 +73,8 @@ and states what TorNet does about each.
 | Bridge lines end up in logs, error messages, screenshots or bug reports. | T5 or a helper who receives the log learns the bridges, and the bridges get blocked or the user is identified. | Bridges are never printed in full (G4). Logs and errors redact them. The bug report template will ask for `diagnose` output, which contains no bridges. |
 | The status says "connected" while Tor is still bootstrapping. | The user starts using an application and it fails, or a misconfigured application connects directly. | CONNECTED only at bootstrap 100 (G1). Otherwise `status` shows the progress and the last warning, redacted. |
 | Seizure of the device (T5). | Configuration, bridge lines and Tor state on disk show that Tor and bridges were used. | **Not protected.** Files are private (0600) but **not encrypted**, and TorNet does not hide that it is installed. Users at this level of risk should use full-disk encryption, or a system designed for it, such as Tails. |
+| The user sets an upstream proxy (`--proxy`), and the proxy is down, wrong or blocked. | If Tor went around the proxy, the censor would see a direct connection to Tor. | Tor is configured with `Socks5Proxy` before it starts, so it has no direct path. In test E1, with the proxy stopped, on a wrong port, or not a SOCKS server, Tor made no other connection. TorNet reports NOT CONNECTED with the reason it can see (refused, handshake failed, timeout). It accepts only an IP address for the proxy, because Tor resolves a proxy hostname with the system resolver, outside Tor (E1). See [tor-reference.md](tor-reference.md#upstream-socks5-proxy-observed-behaviour-e1). |
+| The upstream proxy is a plain SOCKS5 proxy on another machine. | SOCKS5 has no encryption of its own. Anyone on the path between the user and the proxy can read which Tor relays the user asks for, and still recognise Tor's traffic. The proxy operator (T7) sees the user's IP address and that they use Tor. | **Not protected.** An upstream proxy MAY help when Tor's relays are blocked but the proxy is not. It is not guaranteed to work and it does not hide Tor use. TorNet recommends a local encrypted tunnel instead, for example `ssh -D 127.0.0.1:1080 -N user@server`, with `--proxy socks5://127.0.0.1:1080`. The network then sees SSH traffic to that server, and the server's operator still sees the user's IP address and their Tor use. obfs4 bridges are not supported in TorNet 3.0 yet. Combining a proxy with bridges is refused until it has been tested. |
 | obfs4 is detected or bridges are blocked. | The user cannot connect, and probing may confirm Tor use. | **Not protected.** obfs4 makes Tor traffic harder to recognise. It does not make detection impossible, and it does not guarantee a connection. TorNet reports that it could not connect and never falls back. Snowflake, WebTunnel and meek are out of scope for 3.0. |
 
 ## 6. What TorNet does not protect against
@@ -98,6 +102,9 @@ and states what TorNet does about each.
   a user anonymous, and can make their behaviour more distinctive.
 - **Legal protection.** Using Tor or bridges may be illegal or dangerous in
   some places. TorNet cannot assess that for the user.
+- **Inspection of a plain upstream proxy connection.** `--proxy` with a
+  remote SOCKS5 proxy does not hide Tor from network inspection. The proxy
+  operator sees the user's IP address and that they use Tor.
 - **Platforms other than Linux** (Windows, macOS), which 3.0 does not support.
 
 ## 7. Assumptions
@@ -106,6 +113,8 @@ and states what TorNet does about each.
 - The `tor` and `lyrebird` binaries come from a trusted source, such as the
   distribution or the Tor Project, and are not modified.
 - Each TorNet user runs TorNet under their own Linux account.
+- If the user sets an upstream proxy, they trust its operator with their IP
+  address and the fact that they use Tor.
 - The user configures their applications to use TorNet's SOCKS port with
   remote DNS. TorNet will document how, but cannot enforce it.
 
@@ -116,6 +125,10 @@ and states what TorNet does about each.
 - **Not verified:** the full format of the obfs4 `cert` value. TorNet will
   check only the overall shape of a bridge line (see
   [tor-reference.md](tor-reference.md)).
+- **Not verified:** upstream proxy behaviour beyond test E1. That covers
+  Tor versions other than 0.4.9.18, IPv6 proxies, remote proxies, failure
+  periods longer than 90 seconds, an SSH tunnel as the proxy, and combining
+  a proxy with bridges (refused in 3.0.0).
 - Stem, the control library, is described by its own site as "mostly
   unmaintained" (see [decisions/0001-control-library.md](decisions/0001-control-library.md)).
 - Two CLI processes (`start` and then `status`/`stop`/`identity`) find each

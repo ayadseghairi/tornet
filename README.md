@@ -39,6 +39,21 @@ tool fails. In short:
   SOCKS port, hide that you use Tor, guarantee a connection through
   censorship, protect a compromised machine, or make you anonymous.
 
+**Upstream proxy (planned for 3.0, not available yet).**
+`tornet start --proxy socks5://127.0.0.1:1080` will send Tor's connections
+through a SOCKS5 proxy. This MAY help when Tor is blocked on your network,
+but it is not guaranteed to work. If the proxy is down or wrong, TorNet
+reports that it could not connect and never connects without the proxy.
+
+- SOCKS5 itself is not encrypted. A plain proxy on another machine does not
+  hide from network inspection that you use Tor.
+- Prefer a local encrypted tunnel, such as
+  `ssh -D 127.0.0.1:1080 -N user@server`, and point `--proxy` at it.
+- The proxy or SSH server operator sees your IP address and that you use Tor.
+- Only IP addresses are accepted for the proxy, not hostnames. Tor would look
+  a hostname up outside Tor.
+- obfs4 bridges are not supported yet.
+
 Read the full [threat model](docs/threat-model.md). To report a security
 problem, see [SECURITY.md](SECURITY.md); please do not open a public issue.
 
