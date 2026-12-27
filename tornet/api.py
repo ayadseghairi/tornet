@@ -5,16 +5,39 @@ from .config import load_settings
 from .errors import NotRunning
 
 
-def build_options(socks_port=None, timeout=None, foreground=False, tor_binary=None):
+def build_options(socks_port=None, timeout=None, foreground=False, tor_binary=None,
+                  proxy=None, proxy_password=None, proxy_password_file=None, interactive=None):
+    """proxy: 'socks5://[USER@]IP:PORT' or 'http://[USER@]IP:PORT'. The password
+    comes from proxy_password (API only), proxy_password_file or a prompt."""
+    from . import combos
+    from . import proxy as proxymod
     settings = load_settings()
-    return managed.StartOptions(
+    opts = managed.StartOptions(
         socks_port=socks_port or settings.socks_port,
         timeout=timeout or settings.bootstrap_timeout,
         tor_binary=tor_binary or settings.tor_binary,
         foreground=foreground)
+    scheme = None
+    if proxy:
+        p = proxymod.parse(proxy)
+        proxymod.check_not_own_socks(p, opts.socks_host, opts.socks_port)
+        if proxy_password is not None:
+            password = proxymod._check_password(proxy_password) if p.username else None
+            if not p.username:
+                from .errors import ConfigError
+                raise ConfigError("A proxy password needs a user name in the proxy URL.")
+        else:
+            password = proxymod.read_password(p, proxy_password_file, interactive)
+        opts.extra_lines += proxymod.torrc_lines(p, password)
+        opts.secrets += proxymod.secrets(p, password)
+        opts.proxy_summary = p.summary()
+        scheme = p.scheme
+    combos.check(set(opts.transports), scheme)
+    return opts
 
 
-def start(socks_port=None, timeout=None, report=print):
+def start(socks_port=None, timeout=None, report=print, proxy=None, proxy_password=None,
+          proxy_password_file=None):
     """Start TorNet's own Tor (if not running) and wait for bootstrap 100%.
     Returns the instance state. Raises a TorNetError subclass on failure;
     Tor is then stopped again."""
@@ -23,7 +46,8 @@ def start(socks_port=None, timeout=None, report=print):
         st = managed.status()
         if st.connected:
             return state
-    opts = build_options(socks_port, timeout)
+    opts = build_options(socks_port, timeout, proxy=proxy, proxy_password=proxy_password,
+                         proxy_password_file=proxy_password_file, interactive=False)
     state, _proc = managed.start(opts, report=report)
     return state
 

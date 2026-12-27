@@ -45,6 +45,11 @@ def parser():
     s.add_argument("--tor", dest="tor_binary", help="path to the tor program")
     s.add_argument("--foreground", action="store_true", help="stay attached; stop Tor on Ctrl+C")
     s.add_argument("--system", action="store_true", help=argparse.SUPPRESS)
+    s.add_argument("--proxy", metavar="URL",
+                   help="upstream proxy: socks5://[USER@]IP:PORT or http://[USER@]IP:PORT "
+                        "(HTTP CONNECT, unencrypted). May help when Tor is blocked; not guaranteed.")
+    s.add_argument("--proxy-password-file", metavar="FILE",
+                   help="file (mode 0600) holding the proxy password; otherwise you are prompted")
 
     sp = sub.add_parser("stop", help="stop TorNet's own Tor")
     sp.add_argument("--system", action="store_true", help=argparse.SUPPRESS)
@@ -95,7 +100,12 @@ def cmd_start(args, ui):
         from .errors import Unsupported
         raise Unsupported(SYSTEM_REFUSED.format("start"))
     from .api import build_options
-    opts = build_options(args.socks_port, args.timeout, args.foreground, args.tor_binary)
+    opts = build_options(args.socks_port, args.timeout, args.foreground, args.tor_binary,
+                         proxy=args.proxy, proxy_password_file=args.proxy_password_file)
+    ui.secrets += opts.secrets
+    if opts.proxy_summary:
+        ui.say(f"Using {opts.proxy_summary}. The proxy operator can see your IP address and that "
+               "you use Tor; the connection to the proxy is not encrypted.")
     state, proc = managed.start(opts, report=ui.say)
     ui.say(f"CONNECTED. SOCKS proxy: socks5h://{state.socks_host}:{state.socks_port} "
            "(only programs set to use it, with remote DNS, go through Tor).")

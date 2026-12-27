@@ -48,6 +48,9 @@ to start.
 | `Bridge [transport] IP:ORPort [fingerprint]` | One line per obfs4 bridge the user added. | With UseBridges, Tor uses that relay as a bridge. If `transport` is given, "it must match a ClientTransportPlugin line". "Tor passes any "key=val" settings to the pluggable transport proxy as per-connection arguments". | S1 line 1076 |
 | `ClientTransportPlugin transport exec path-to-binary [options]` | `ClientTransportPlugin obfs4 exec <path to lyrebird>`. | In this form Tor "launches the pluggable transport proxy executable in path-to-binary using options as its command-line options, and forwards its traffic to it." | S1 line 347 |
 | `Socks5Proxy host[:port]` | Only with `tornet start --proxy socks5://IP:PORT`: `Socks5Proxy IP:PORT`. TorNet always writes an IP literal and an explicit port (see E1). | "Tor will make all OR connections through the SOCKS 5 proxy at host:port (or host:1080 if port is not specified)." | S1 line 999 |
+| `Socks5ProxyUsername`, `Socks5ProxyPassword` | With `--proxy socks5://USER@IP:PORT`; the password comes from a 0600 file or a prompt, written quoted. | "If defined, authenticate to the SOCKS 5 server using username and password in accordance to RFC 1929. Both username and password must be between 1 and 255 characters." | S1 lines 1004, 1006 |
+| `HTTPSProxy host[:port]` | With `--proxy http://IP:PORT`. | "Tor will make all its OR (SSL) connections through this host:port (or host:443 if port is not specified), via HTTP CONNECT rather than connecting directly to servers." | S1 line 669 |
+| `HTTPSProxyAuthenticator username:password` | With `--proxy http://USER@IP:PORT`. | "If defined, Tor will use this username:password for Basic HTTPS proxy authentication, as in RFC 2617." | S1 line 676 |
 
 ### Options TorNet 3.0 will read but never set on system Tor
 
@@ -68,8 +71,7 @@ looks for a control socket or port it is allowed to use.
 | `ControlPort` with `WorldWritable`, or on a non-loopback address | It would let other users or hosts control Tor. | S1 line 416 |
 | `DisableNetwork` | Not planned for 3.0. Note: "Tor will make still certain network-related calls (like DNS lookups) as a part of its configuration process, even if DisableNetwork is set", and "we don't listen for or accept any connections other than controller connections". | S1 line 558 |
 | `SocksPolicy` | Only used inside the Podman container (see requirement RC3). The manual says "Any address not matched by some entry in the policy is accepted", so a policy must end with a reject-all rule. | S1 line 1480 |
-| `Socks5ProxyUsername`, `Socks5ProxyPassword` | 3.0.0 supports proxies without authentication only, so TorNet never stores a proxy password. If set, Tor will "authenticate to the SOCKS 5 server using username and password in accordance to RFC 1929". | S1 lines 1004, 1006 |
-| `Socks4Proxy`, `HTTPSProxy`, `HTTPProxy` | Out of scope for 3.0.0: only SOCKS5 is supported. `HTTPProxy` is "DEPRECATED: As of 0.3.1.0-alpha you should use HTTPSProxy." | S1 lines 995, 669, 657 |
+| `Socks4Proxy`, `HTTPProxy` | Not supported: TorNet offers SOCKS5 and HTTP CONNECT (`HTTPSProxy`) only. `HTTPProxy` is "DEPRECATED: As of 0.3.1.0-alpha you should use HTTPSProxy." | S1 lines 995, 657 |
 | `ClientOnly` | Not needed. The manual says "Tor is a client unless ORPort, ExtORPort, or DirPort are configured." | S1 line 1157 |
 | `__OwningControllerProcess` | Not used for the default detached `start`. A later foreground mode may use it. It "will cause Tor to poll for the existence of a process with that PID, and exit if it does not find such a process". It is documented in the control spec, **not** in the manual (no `[[__OwningControllerProcess]]` entry in S1). | [S5, special config options](https://spec.torproject.org/control-spec/implementation-notes.html#special-config-options); [S3, TAKEOWNERSHIP](https://spec.torproject.org/control-spec/commands.html#takeownership) |
 
@@ -192,6 +194,36 @@ Notes:
 - IPv6 proxy addresses.
 - Proxies on other hosts.
 - Tor versions other than 0.4.9.18.
+
+## Upstream proxies with TorNet: test results (E2)
+
+Run on 2026-12-27 with Tor 0.4.9.18, `tornet start --proxy ...`, and the
+same isolated namespace and captures as E1. The proxies were local test
+proxies (SOCKS5 with optional RFC 1929 authentication; HTTP CONNECT with
+optional Basic authentication). The test password contained `#`, double
+quotes, a backslash and spaces.
+
+| Case | Result | Traffic other than to the proxy | DNS |
+|------|--------|---------------------------------|-----|
+| SOCKS5, no authentication | bootstrap 100%; `tornet ip`: confirmed Tor exit | none | none |
+| SOCKS5, user name + password from a 0600 file | bootstrap 100%; the proxy received the password byte for byte | none | none |
+| SOCKS5, wrong password | NOT CONNECTED after the timeout; Tor stopped | none | none |
+| HTTP CONNECT, no authentication | bootstrap 100%; confirmed Tor exit | none | none |
+| HTTP CONNECT, user name + password | bootstrap 100%; the proxy received the right `Proxy-Authorization` | none | none |
+| HTTP CONNECT, wrong password | NOT CONNECTED after the timeout; Tor stopped | none | none |
+| SOCKS5 proxy down | NOT CONNECTED after the timeout; Tor stopped | none | none |
+
+In the runs that connected, the password was found nowhere: not in
+TorNet's output, not in any file under TorNet's configuration, data and
+runtime directories (Tor's data directory included), and not in Tor's
+`/proc/PID/cmdline` or `/proc/PID/environ`.
+
+The capture shows that **proxy credentials cross the network readable**:
+- The HTTP proxy got `Proxy-Authorization: Basic <base64 of user:password>`
+  in plain text.
+- The SOCKS5 user name and password were readable in the sub-negotiation.
+
+Not tested: proxies on another machine, and an SSH tunnel as the proxy.
 
 ### SOCKS5 has no encryption of its own
 

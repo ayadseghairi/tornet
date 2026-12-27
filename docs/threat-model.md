@@ -127,9 +127,11 @@ and states what TorNet does about each.
 - **Not verified:** the full format of the obfs4 `cert` value. TorNet will
   check only the overall shape of a bridge line (see
   [tor-reference.md](tor-reference.md)).
-- **Not verified:** upstream proxy behaviour beyond test E1. That covers
-  Tor versions other than 0.4.9.18, IPv6 proxies, remote proxies, failure
-  periods longer than 90 seconds, and an SSH tunnel as the proxy.
+- **Not verified:** upstream proxy behaviour beyond tests E1 and E2 (local
+  SOCKS5 and HTTP CONNECT test proxies, with and without a password). That
+  covers Tor versions other than 0.4.9.18, IPv6 proxies (refused), remote
+  proxies, failure periods longer than the bootstrap timeout, and an SSH
+  tunnel as the proxy.
 - Stem, the control library, is described by its own site as "mostly
   unmaintained" (see [decisions/0001-control-library.md](decisions/0001-control-library.md)).
 - Two CLI processes (`start` and then `status`/`stop`/`identity`) find each

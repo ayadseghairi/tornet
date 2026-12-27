@@ -30,7 +30,7 @@ Each feature is marked by what was actually tested.
 | 2.x API and options (`ma_ip`, `change_ip`, `--ip`, `--interval`, ...) | works through the new managed mode, deprecated (tested) |
 | System mode: `status --system`, `identity new --system` (read-only; never starts, stops or reconfigures system Tor) | works (tested against a Tor with the system layout: control socket and group-readable cookie). The real Fedora/Debian service is **not verified** (it needs your user in the `toranon`/`debian-tor` group) |
 | `tornet diagnose` (local checks; `--network` asks check.torproject.org through Tor only) | works (tested) |
-| Upstream proxies (SOCKS5, HTTP CONNECT, with optional password) | planned |
+| Upstream proxy for a direct Tor connection: SOCKS5 or HTTP CONNECT, optional user name and password | works (tested with local test proxies and traffic capture: Tor connected only to the proxy, no DNS; wrong password or proxy down → NOT CONNECTED). Proxies on another machine and SSH tunnels: **not verified** |
 | Bridges: obfs4, Snowflake, WebTunnel, meek_lite (with Lyrebird) | planned |
 | Podman container | planned |
 
@@ -83,6 +83,38 @@ does not collide with a system Tor). Change it with `--socks-port` or the
 
 A new identity gives new circuits for new connections. Tor may delay it,
 and the exit IP may stay the same.
+
+### Upstream proxy
+
+If Tor is blocked but you can reach a proxy, TorNet can make Tor connect
+through it. This **may** help; it is not guaranteed to get past a block.
+
+```bash
+tornet start --proxy socks5://127.0.0.1:1080
+tornet start --proxy http://127.0.0.1:3128                 # HTTP CONNECT
+tornet start --proxy socks5://alice@127.0.0.1:1080         # prompts for the password
+tornet start --proxy socks5://alice@127.0.0.1:1080 --proxy-password-file ~/.config/tornet/proxy-pw
+```
+
+- The proxy address must be an IPv4 address with a port. Host names are
+  refused, because they would be looked up outside Tor.
+- If the proxy is down or rejects TorNet, Tor does **not** connect without
+  it: `start` reports NOT CONNECTED and stops Tor.
+- Passwords are never accepted on the command line. They come from a
+  prompt or from a file that only you can read (`chmod 600`). TorNet passes
+  the password to Tor on Tor's standard input, never in a file, a command
+  line or TorNet's state. Anyone who can use Tor's control socket can read
+  it back (GETCONF); only your user can.
+- **Neither SOCKS5 nor HTTP CONNECT is encrypted.** Anyone watching the
+  path to the proxy can see the user name and password, and can see that
+  the traffic goes to Tor. The proxy operator sees your IP address and
+  that you use Tor. A plain proxy on another machine does not hide Tor
+  from network inspection. Prefer a local encrypted tunnel, for example
+  `ssh -D 1080 you@server` and then
+  `tornet start --proxy socks5://127.0.0.1:1080` (not tested by TorNet yet).
+- `https://` proxies are refused: Tor only speaks plain HTTP CONNECT.
+- obfs4 and the other bridges through a proxy: see the bridges section
+  once they are available; untested combinations are refused.
 
 ### Use the SOCKS port
 
