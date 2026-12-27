@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "python-tornet"
+dynamic = ["version"]
+description = "Start, check and stop Tor on Linux from the command line or Python, failing closed."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Ayad Seghiri", email = "seghiri.ayad@univ-khenchela.dz" }]
+dependencies = [
+    # PySocks (the socks extra) is needed for socks5h:// through Tor.
+    "requests[socks]>=2.31",
+    # Tor control protocol, used only inside tornet/control.py (docs/decisions/0001).
+    "stem==1.8.2",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Internet :: Proxy Servers",
+    "Topic :: Security",
+]
+
+[project.scripts]
+tornet = "tornet.cli:main"
+
+[project.urls]
+Source = "https://github.com/ayadseghairi/tornet"
+Issues = "https://github.com/ayadseghairi/tornet/issues"
+Changelog = "https://github.com/ayadseghairi/tornet/blob/main/CHANGELOG.md"
+Security = "https://github.com/ayadseghairi/tornet/blob/main/SECURITY.md"
+
+[tool.setuptools]
+packages = ["tornet"]
+
+[tool.setuptools.dynamic]
+version = { attr = "tornet._version.__version__" }
