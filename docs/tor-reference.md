@@ -14,6 +14,21 @@ Rules for this document:
   in that file. Behaviour may differ in other Tor versions (**not verified**).
 - Control spec links point at section anchors that exist in the opened pages.
 
+## Command line TorNet uses to start tor
+
+`tor --defaults-torrc <empty file> -f - --DataDirectory <dir>`, with the
+configuration written to tor's standard input.
+
+| Option | Why | What the source says | Source |
+|--------|-----|----------------------|--------|
+| `-f -` | The configuration, including any proxy password, never touches the disk, and tor never reads `/etc/tor/torrc`. | "Specify a new configuration file to contain further Tor configuration options, or pass *-* to make Tor read its configuration from standard input." | S1 line 70 |
+| `--defaults-torrc FILE` | Points at an empty file, so a distribution's `torrc-defaults` cannot add options. | "Specify a file in which to find default values for Tor options." Default `@CONFDIR@/torrc-defaults`. | S1 line 80 |
+| `--DataDirectory DIR` | Repeats the DataDirectory on the command line, so other TorNet processes can recognise this exact process in `/proc`. | "an option on the command line overrides an option found in the configuration file". | S1, "THE CONFIGURATION FILE FORMAT" |
+
+Observed in the Step 0 review on Fedora: without `-f`, tor read the system
+`/etc/tor/torrc`, which asked for a control socket in `/run/tor`, and failed
+to start.
+
 ## torrc options
 
 ### Options TorNet 3.0 will set in managed mode

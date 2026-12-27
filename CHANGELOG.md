@@ -1,5 +1,25 @@
 # Changelog
 
+## 3.0.0 (unreleased, in development)
+
+Breaking changes:
+
+- Python 3.11 or newer. Packaging moved to `pyproject.toml`; new dependency
+  `stem==1.8.2` for Tor's control protocol.
+- TorNet now runs its own Tor ("managed mode": its own data directory,
+  SOCKS on `127.0.0.1:9350` by default, never 9050). It no longer runs
+  `sudo` or `systemctl`, and never touches the system Tor service.
+- New commands: `start`, `stop`, `status`, `identity new`, `ip`, `rotate`.
+- `start` reports CONNECTED only at bootstrap 100%. Otherwise it reports
+  NOT CONNECTED and stops the Tor it started.
+- "Change IP" is now `SIGNAL NEWNYM`, not a service reload. The exit IP may
+  stay the same.
+- The 2.x functions and options still work on top of managed mode and print
+  deprecation warnings. `--auto-fix` only prints install commands.
+- The test suite is no longer published.
+
+Tested so far: see the status table in the README.
+
 ## 2.2.2 (2026-12-27): security hotfix
 
 This release fixes problems that could reveal your real IP address, leak

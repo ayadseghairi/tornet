@@ -1,28 +1,122 @@
 # TorNet
 
-> **Security update: if you use TorNet 2.2.1 or earlier, upgrade to 2.2.2
-> now** (`pip install --upgrade python-tornet`). Earlier versions can
-> reveal your real IP address (`tornet --ip` falls back to a direct
-> connection), leak DNS lookups outside Tor, stop the system Tor service on
-> Ctrl+C, and kill unrelated processes whose command line contains
-> "tornet". Their Docker setup is an open proxy. Python 3.7 or newer is
-> required to get 2.2.2.
+> **TorNet 3.0 is in development on this branch and is not released.**
+> The latest release is **2.2.2**. If you use 2.2.1 or earlier, upgrade now
+> (`pipx upgrade python-tornet` or `pip install --upgrade python-tornet`):
+> those versions can reveal your real IP address and leak DNS lookups.
+> Arch Linux users: the AUR package `python-tornet` is still at 2.2.0; do
+> not use it until it is updated.
 
-Automates IP address rotation via the Tor network.  
-Published on [PyPI](https://pypi.org/project/python-tornet/) · 252 ⭐
+TorNet starts, checks and stops Tor on Linux, from the command line or from
+Python. It runs its own Tor process, waits until Tor is really connected,
+and never falls back to a direct connection.
 
-[![Made in Algeria](https://www.madeinalgeria.dev/badge/tornet.svg)](https://www.madeinalgeria.dev/projects/tornet)
+- Only programs you configure to use TorNet's SOCKS port, with remote DNS
+  (`socks5h`), go through Tor. Everything else on your machine connects
+  directly as before. TorNet is not a VPN.
+- TorNet does not make you anonymous. Requesting a new identity does not
+  make you anonymous either. For browsing, use Tor Browser.
+- TorNet cannot guarantee that Tor connects from a censored network.
 
-## What TorNet does and does not do
+## Status of TorNet 3.0
 
-- Only traffic from applications you configure to use the SOCKS port
-  (`127.0.0.1:9050`, with remote DNS) goes through Tor. Everything else on
-  your machine connects directly.
-- TorNet does not make you anonymous. Changing the exit IP does not by
-  itself increase anonymity. For browsing, use Tor Browser.
-- TorNet does not guarantee that Tor can connect from a censored network.
+Each feature is marked by what was actually tested.
 
-## Threat model (TorNet 3.0, in development)
+| Feature | Status |
+|---------|--------|
+| `tornet start` / `status` / `stop` / `identity new` / `ip` (managed mode) | works (tested with Tor 0.4.9.18 on Fedora) |
+| Fail closed: NOT CONNECTED and Tor stopped when bootstrap does not reach 100% | works (tested with no network) |
+| Separate commands find the running Tor safely; stale state is removed without signalling anything | works (tested) |
+| 2.x API and options (`ma_ip`, `change_ip`, `--ip`, `--interval`, ...) | works through the new managed mode, deprecated (tested) |
+| System mode (use an already-running system Tor) | planned |
+| `tornet diagnose` | planned |
+| Upstream proxies (SOCKS5, HTTP CONNECT, with optional password) | planned |
+| Bridges: obfs4, Snowflake, WebTunnel, meek_lite (with Lyrebird) | planned |
+| Podman container | planned |
+
+## Install
+
+TorNet needs Linux, Python 3.11 or newer, and the `tor` program from your
+distribution. TorNet never installs anything itself.
+
+```bash
+sudo dnf install tor        # Fedora (or: sudo apt install tor, sudo pacman -S tor)
+pipx install python-tornet  # or inside a virtual environment: pip install python-tornet
+```
+
+Do not use `sudo pip` or `--break-system-packages`. pip and pipx install
+every Python dependency TorNet needs; packages with similar names (such as
+"python-signal") are unrelated to TorNet.
+
+## Usage
+
+```bash
+tornet start              # start TorNet's own Tor; waits for bootstrap 100%
+tornet status             # CONNECTED (exit 0) or NOT CONNECTED / NOT RUNNING
+tornet ip                 # ask check.torproject.org, through Tor, which exit IP it sees
+tornet identity new       # SIGNAL NEWNYM: new connections use new circuits
+tornet rotate --interval 60 --count 10   # a new identity every 60 s, 10 times
+tornet stop               # stop TorNet's own Tor
+```
+
+TorNet's Tor listens on `127.0.0.1:9350` by default (never 9050, so it
+does not collide with a system Tor). Change it with `--socks-port` or the
+`socks_port` setting. If the port is taken, `start` says so and stops.
+
+A new identity gives new circuits for new connections. Tor may delay it,
+and the exit IP may stay the same.
+
+### Use the SOCKS port
+
+```bash
+curl --socks5-hostname 127.0.0.1:9350 https://check.torproject.org/api/ip
+```
+
+```python
+import tornet
+
+tornet.start()                    # raises tornet.TorNetError if Tor cannot connect
+with tornet.session() as s:       # requests session: socks5h only, proxy env vars ignored
+    print(s.get("https://check.torproject.org/api/ip", timeout=30).json())
+tornet.new_identity()
+tornet.stop()
+```
+
+### Exit codes
+
+`tornet --help` lists them. The main ones: 0 success (for `status`:
+CONNECTED), 5 port in use, 6 already running, 7 not running, 9 not
+connected (Tor did not finish bootstrapping and was stopped).
+
+## Files
+
+| Path | Contents | Mode |
+|------|----------|------|
+| `~/.config/tornet/config.json` | optional settings: `socks_port`, `bootstrap_timeout`, `tor_binary`, `pt_binary` | 0600 |
+| `~/.local/share/tornet/tor/` | Tor's data directory (also Tor's own log) | 0700 |
+| `$XDG_RUNTIME_DIR/tornet/` | control socket and instance state (no secrets) | 0700 |
+
+Tor gets its configuration on standard input, so no configuration file with
+secrets is written. Tor's data directory holds Tor's state and log. It is
+private to you but not encrypted.
+
+## Migrating from 2.x
+
+The 2.x names still work and print a `DeprecationWarning`. They will be
+removed no earlier than TorNet 4.0.
+
+| 2.x | 3.0 |
+|-----|-----|
+| `initialize_environment()` | `tornet.start()`; it now starts TorNet's own Tor and never touches the system Tor service or sudo |
+| `ma_ip()` / `get_current_ip()` | `tornet.exit_ip()` |
+| `change_ip()` | `tornet.new_identity()` (SIGNAL NEWNYM, not a service reload) |
+| `change_ip_repeatedly(i, n)` | `tornet rotate --interval i --count n` |
+| `tornet --ip` | `tornet ip` |
+| `tornet --interval i --count n` | `tornet start`, then `tornet rotate` |
+| `tornet --stop` | stops rotation loops only; `tornet stop` stops TorNet's Tor |
+| `tornet --auto-fix` | only prints the install commands for your system |
+
+## Threat model
 
 TorNet 3.0 is designed to protect people on Linux who want specific programs
 to use Tor, including people in censored networks who may be at risk if the
@@ -31,103 +125,15 @@ tool fails. In short:
 - **Against whom:** a local network observer, ISP or censor; the sites you
   visit; other users on the same machine or network; and anyone who later
   reads your files or logs.
-- **What it is designed to do:** fail closed (never connects directly when Tor is not
-  ready), resolve DNS through Tor, keep the proxy and control access local
-  and authenticated, keep bridge lines and secrets out of logs, never
-  touch system Tor, and send no telemetry.
+- **What it is designed to do:** fail closed, resolve DNS through Tor, keep
+  the proxy and control access local and authenticated, keep secrets out of
+  its output and files, never touch system Tor, and send no telemetry.
 - **What it will not do:** protect programs that are not set up to use its
   SOCKS port, hide that you use Tor, guarantee a connection through
   censorship, protect a compromised machine, or make you anonymous.
 
-**Upstream proxy (planned for 3.0, not available yet).**
-`tornet start --proxy socks5://127.0.0.1:1080` will send Tor's connections
-through a SOCKS5 proxy. This MAY help when Tor is blocked on your network,
-but it is not guaranteed to work. If the proxy is down or wrong, TorNet
-reports that it could not connect and never connects without the proxy.
-
-- SOCKS5 itself is not encrypted. A plain proxy on another machine does not
-  hide from network inspection that you use Tor.
-- Prefer a local encrypted tunnel, such as
-  `ssh -D 127.0.0.1:1080 -N user@server`, and point `--proxy` at it.
-- The proxy or SSH server operator sees your IP address and that you use Tor.
-- Only IP addresses are accepted for the proxy, not hostnames. Tor would look
-  a hostname up outside Tor.
-- obfs4 bridges are not supported yet.
-
 Read the full [threat model](docs/threat-model.md). To report a security
 problem, see [SECURITY.md](SECURITY.md); please do not open a public issue.
-
-## What 2.2.2 fixes
-
-- `tornet --ip` and `ma_ip()` only check through Tor. If Tor is not
-  reachable they fail and never fall back to a direct connection.
-- DNS lookups go through Tor (`socks5h`), and proxy environment variables
-  (`HTTPS_PROXY`, `NO_PROXY`, ...) cannot change the route.
-- No clear-text connectivity check to google.com at start.
-- Ctrl+C never stops the system Tor service. `--stop` only stops TorNet
-  rotation loops started by you, and never kills processes by name.
-- Docker: the SOCKS port is published on `127.0.0.1` only, and Tor accepts
-  clients only from localhost and the compose subnet.
-
-Full details: [CHANGELOG.md](https://github.com/ayadseghairi/tornet/blob/v2.2.2/CHANGELOG.md).
-
-## Still not fixed in 2.2.2
-
-- Starting TorNet and every "IP change" still run `sudo systemctl start` /
-  `reload tor` on the **system** Tor service.
-- An "IP change" is a Tor reload, not a new-identity request, and nothing
-  checks the result: the exit IP may stay the same.
-- Nothing checks that Tor has finished connecting (bootstrapping).
-- `--auto-fix` installs packages without asking again, once you pass the
-  flag.
-- `--stop` only finds loops started by 2.2.2 or later, in the same PID
-  namespace (for example, not loops running inside a container).
-- Docker is unsupported: the container is a plain Tor proxy and does not
-  rotate IPs. See [DOCKER.md](https://github.com/ayadseghairi/tornet/blob/v2.2.2/DOCKER.md).
-
-These are planned for TorNet 3.0.
-
-## Installation
-
-Requires Linux and Python 3.7 or newer. **Python 3.6 is not supported.**
-On Python 3.6, pip would install 2.2.1 or earlier, which have the security
-problems listed at the top, so do not use TorNet there.
-
-```bash
-pip install python-tornet
-```
-```bash
-yay -S python-tornet  # Arch Linux
-```
-
-## Usage
-```bash
-tornet --interval 60 --count 10   # Change IP every 60s, 10 times
-tornet --interval 60 --count 0    # Change IP indefinitely
-tornet --ip                        # Show the IP seen through Tor
-tornet --stop                      # Stop TorNet loops (Tor keeps running)
-tornet --auto-fix                  # Install missing dependencies
-```
-
-## Verify Your IP
-```bash
-curl --socks5-hostname 127.0.0.1:9050 https://check.torproject.org/api/ip
-```
-
-## Python API
-```python
-from tornet import ma_ip, change_ip, initialize_environment, change_ip_repeatedly
-
-initialize_environment()
-print("Current IP:", ma_ip())   # None if Tor is not reachable
-print("New IP:", change_ip())
-change_ip_repeatedly(60, 10)
-```
-
-## Browser Configuration (Firefox)
-
-`Preferences` → `Network Settings` → `Manual proxy`  
-SOCKS Host: `127.0.0.1` · Port: `9050` · Enable: `Proxy DNS when using SOCKS v5`
 
 ## License
 
