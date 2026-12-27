@@ -1,0 +1,31 @@
+# Python build and cache output
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.tox/
+.coverage
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Local secrets and private data: never commit
+.env
+.env.*
+*.key
+*.pem
+bridges*.txt
+*.bridges
+
+# Logs, captures, patches and scratch files
+*.log
+*.pcap
+*.pcapng
+*.patch
+*.diff
+scratch/

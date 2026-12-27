@@ -1,14 +1,20 @@
+import re
+
 from setuptools import setup, find_packages
 
 with open("README.md", "r", encoding="utf-8") as fh:
     long_description = fh.read()
 
+with open("tornet/_version.py", "r", encoding="utf-8") as fh:
+    version = re.search(r'^__version__ = "([^"]+)"$', fh.read(), re.M).group(1)
+
 setup(
-    name='tornet',
-    version='2.1.1',
+    name='python-tornet',
+    version=version,
     packages=find_packages(),
     install_requires=[
-        'requests',
+        # The socks extra (PySocks) is required: without it requests cannot
+        # reach the Tor SOCKS port at all.
         'requests[socks]',
     ],
     entry_points={
@@ -25,7 +31,8 @@ setup(
     classifiers=[
         'Programming Language :: Python :: 3',
         'License :: OSI Approved :: MIT License',
-        'Operating System :: OS Independent',
+        'Operating System :: POSIX :: Linux',
     ],
-    python_requires='>=3.6',
+    # Python 3.6 is not supported: subprocess.run(capture_output=...) needs 3.7.
+    python_requires='>=3.7',
 )

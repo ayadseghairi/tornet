@@ -1,53 +1,37 @@
-FROM python:3.15-rc-alpine3.22
+# TorNet 2.2.2 container: UNSUPPORTED. It runs a plain Tor SOCKS proxy.
+# It does NOT rotate IPs: the 2.x rotation loop needs a service manager
+# (systemctl/service), which containers do not have. See DOCKER.md.
+FROM python:3.13-slim-trixie
 
-# Set Docker environment variable
-ENV DOCKER_ENV=true
+# Clients allowed to use the SOCKS port, besides localhost inside the
+# container. Must match the compose network subnet (docker-compose.yml).
+ARG SOCKS_ALLOW_SUBNET=10.203.57.0/24
+ARG DEBIAN_FRONTEND=noninteractive
 
-# Install dependencies with retry mechanism to handle repository issues
-RUN apt-get update && \
-    apt-get clean && \
-    rm -rf /var/lib/apt/lists/* && \
-    mkdir -p /var/lib/apt/lists/partial && \
-    apt-get clean && \
-    apt-get update && \
-    apt-get install -y --no-install-recommends \
-        tor \
-        python3-pip \
-        sudo \
-        procps \
-    && apt-get clean \
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends tor \
     && rm -rf /var/lib/apt/lists/*
 
-# Fix permissions for Tor directories
-RUN chmod 700 /var/lib/tor && \
-    mkdir -p /var/run/tor && \
-    chmod 700 /var/run/tor && \
-    chown -R debian-tor:debian-tor /var/lib/tor && \
-    chown -R debian-tor:debian-tor /var/run/tor && \
-    chmod 700 /var/log/tor
-
-# Set working directory
 WORKDIR /app
+COPY setup.py README.md ./
+COPY tornet ./tornet
+RUN pip install --no-cache-dir .
 
-# Copy the package files
-COPY . .
+# Refuse a subnet that is not a private network of at most /16, so a typo
+# cannot turn the container into an open proxy.
+# SocksPolicy: entries not matched are ACCEPTED (tor(1), "SocksPolicy"),
+# so the policy must end with "reject *".
+RUN python3 -c "import ipaddress,sys; n=ipaddress.ip_network(sys.argv[1]); sys.exit(0 if n.version == 4 and n.is_private and n.prefixlen >= 16 else 'SOCKS_ALLOW_SUBNET must be a private IPv4 network, /16 or smaller')" "$SOCKS_ALLOW_SUBNET" \
+    && printf '%s\n' \
+        "SocksPort 0.0.0.0:9050" \
+        "SocksPolicy accept 127.0.0.1,accept ${SOCKS_ALLOW_SUBNET},reject *" \
+        "Log notice stdout" \
+        "DataDirectory /var/lib/tor" \
+        "RunAsDaemon 0" \
+        > /etc/tor/torrc
 
-# Install the package
-RUN pip3 install --no-cache-dir .
+# The Debian tor package creates the debian-tor user and /var/lib/tor.
+USER debian-tor
 
-# Create a configuration file for Tor that sets the SOCKS port to 9050
-RUN echo "SocksPort 0.0.0.0:9050" > /etc/tor/torrc \
-    && echo "SocksPolicy accept *" >> /etc/tor/torrc \
-    && echo "Log notice stdout" >> /etc/tor/torrc \
-    && echo "DataDirectory /var/lib/tor" >> /etc/tor/torrc \
-    && echo "RunAsDaemon 0" >> /etc/tor/torrc
-
-# Expose the Tor SOCKS proxy port
 EXPOSE 9050
-
-# Create a startup script that properly starts Tor
-RUN echo '#!/bin/bash\necho "Starting Tor..."\nchown -R debian-tor:debian-tor /var/lib/tor\n\n# Start Tor as the debian-tor user\nsudo -u debian-tor tor -f /etc/tor/torrc &\n\n# Wait for Tor to establish connections\nsleep 5\n\n# Run tornet in the foreground\necho "Starting TorNet IP rotation service..."\ntornet --interval 60 --count 0' > /app/start.sh \
-    && chmod +x /app/start.sh
-
-# Run the startup script when the container starts
-CMD ["/app/start.sh"]
+CMD ["tor", "-f", "/etc/tor/torrc"]
