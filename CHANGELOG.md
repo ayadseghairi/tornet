@@ -108,14 +108,14 @@ processes you did not ask TorNet to touch. Do not use 2.2.1 or earlier.
 
 Everything below was run on Linux (Fedora, kernel 7.3) before release.
 
-- **Test suite** (48 tests; 45 at the time of the multi-version runs):
+- **Test suite** (48 tests):
   - CPython 3.8.20, 3.9.25, 3.10.22, 3.11.18, 3.12.16, 3.13.18, 3.14.11 and
-    3.15.3: all passed, none skipped.
-  - CPython 3.7.17 (`python:3.7-slim` container): all passed except two
-    skips (no `importlib.metadata` before 3.8; one test cannot run as root).
-  - CPython 3.6.15 (`python:3.6-slim` container): 5 failures, from
-    `subprocess.run` options that need Python 3.7. TorNet's own `run_cmd`
-    fails the same way.
+    3.15.3: 48 passed, none skipped.
+  - CPython 3.7.17 (`python:3.7-slim` container): 46 passed, 2 skipped (no
+    `importlib.metadata` before 3.8; one test cannot run as root).
+  - CPython 3.6.15 (`python:3.6-slim` container): 5 failed, 41 passed,
+    2 skipped. The failures come from `subprocess.run` options that need
+    Python 3.7. TorNet's own `run_cmd` fails the same way.
 - **Packaging:** sdist and wheel built with `python -m build`, `twine check`
   passed for both, and the wheel installed in a clean virtualenv. The suite
   passed against the installed wheel with no repository source on the path.
