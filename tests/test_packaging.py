@@ -3,7 +3,10 @@ import ast
 import os
 import subprocess
 import sys
-from importlib import metadata
+try:
+    from importlib import metadata
+except ImportError:  # Python < 3.8
+    metadata = None
 
 import pytest
 
@@ -45,6 +48,8 @@ def test_docs_use_published_name():
 
 
 def test_installed_metadata_matches():
+    if metadata is None:
+        pytest.skip("importlib.metadata needs Python 3.8+")
     try:
         dist = metadata.distribution("python-tornet")
     except metadata.PackageNotFoundError:
