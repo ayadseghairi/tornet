@@ -96,9 +96,28 @@ def parse(url):
     return Proxy(scheme=scheme, host=str(ip), port=port, username=username)
 
 
-def check_not_own_socks(proxy, socks_host, socks_port):
-    if proxy.port == socks_port and (proxy.is_loopback or proxy.host == socks_host):
+# Usual SOCKS ports of a Tor on this machine: the tor service (9050) and
+# Tor Browser (9150).
+TOR_SOCKS_PORTS = (9050, 9150)
+
+
+def check_not_tor_socks(proxy, socks_host, socks_port):
+    """Refuse an upstream proxy that is a Tor SOCKS port on this machine.
+
+    Tor through Tor is not supported. For a proxy on another machine TorNet
+    cannot know what listens on a port, so only local addresses are checked.
+    """
+    local = proxy.is_loopback or proxy.host == socks_host or ipaddress.ip_address(proxy.host).is_unspecified
+    if not local:
+        return
+    if proxy.port == socks_port:
         raise ConfigError("The upstream proxy cannot be TorNet's own SOCKS port.")
+    if proxy.port in TOR_SOCKS_PORTS:
+        raise ConfigError(
+            f"The upstream proxy {proxy.host}:{proxy.port} is the usual SOCKS port of a Tor on this "
+            "machine (9050: the tor service, 9150: Tor Browser). Running Tor through Tor is not "
+            "supported; use a proxy that is not Tor, or no proxy.")
+
 
 
 def _check_password(password):

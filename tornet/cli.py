@@ -216,10 +216,14 @@ def cmd_ip(args, ui):
     if state is None:
         ui.error(note or "No TorNet instance is running. Start one with 'tornet start'.")
         return 7
+    from .ipcheck import ATTEMPTS
     try:
-        is_tor, ip = check_via_tor(state.socks_port, state.socks_host)
+        is_tor, ip = check_via_tor(
+            state.socks_port, state.socks_host,
+            on_retry=lambda n, total: ui.say(f"The request through Tor failed; trying again through Tor ({n} of {total})."))
     except Exception:
-        ui.error("Could not reach check.torproject.org through Tor. Not trying a direct connection.")
+        ui.error(f"Could not reach check.torproject.org through Tor after {ATTEMPTS} attempts. "
+                 "Not trying a direct connection.")
         return 12
     if is_tor:
         # A confirmed Tor exit address is the point of this command, and it is

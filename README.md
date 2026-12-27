@@ -114,6 +114,9 @@ tornet start --proxy socks5://alice@127.0.0.1:1080 --proxy-password-file ~/.conf
   `ssh -D 1080 you@server` and then
   `tornet start --proxy socks5://127.0.0.1:1080` (not tested by TorNet yet).
 - `https://` proxies are refused: Tor only speaks plain HTTP CONNECT.
+- A proxy that is a Tor SOCKS port on this machine is refused (TorNet's
+  own port, 9050 for the tor service, 9150 for Tor Browser): Tor through
+  Tor is not supported.
 - Bridges through a proxy: see [Bridges](#bridges); untested combinations
   are refused.
 
@@ -149,6 +152,17 @@ tornet bridge clear
   Tor is connected. See the [threat model](docs/threat-model.md#4a-what-each-transport-sends-outside-tor-before-tor-is-connected).
 - Combinations of transport and proxy that did not pass TorNet's tests are
   refused, including every Snowflake proxy combination and WebTunnel.
+- **Measured failures** (Tor 0.4.9.18, Lyrebird 0.10.0, the Tor Expert
+  Bundle's built-in bridges, one test network; your results will differ):
+  - obfs4 without a proxy: 3 of 8 starts in the final rc1 runs did not
+    reach a bridge within 300 s (bootstrap stopped at 25-72%). The other 5
+    connected in about 140 s.
+  - Snowflake without a proxy: 1 of 4 runs failed. Tor reached 100%, but
+    the first request through Tor did not get through (`tornet ip` now
+    retries up to 3 times, through Tor only).
+  - Nothing went out directly in any of these runs: with obfs4 TorNet
+    reported NOT CONNECTED and stopped Tor; with Snowflake `tornet ip`
+    reported the failure (exit 12).
 - With bridges and a password-protected proxy, TorNet URL-encodes the user
   name and password, because Tor hands them to Lyrebird inside a URL
   without encoding them ([details](docs/tor-reference.md#proxy-passwords-with-bridges-e3b)).

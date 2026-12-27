@@ -23,6 +23,11 @@ Use GitHub's private vulnerability reporting:
 Only the maintainer can see the report. GitHub's documentation describes the
 process: <https://docs.github.com/en/code-security/security-advisories/guidance-on-reporting-and-writing-information-about-vulnerabilities/privately-reporting-a-security-vulnerability>.
 
+If that form is not available, or you cannot use GitHub, email the
+maintainer: **seghiri.ayad@univ-khenchela.dz**. Ordinary email is not
+end-to-end encrypted, so keep the details to what is needed and follow the
+advice below.
+
 **Please do not open a public issue, pull request or discussion for a
 security problem.**
 
