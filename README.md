@@ -1,9 +1,10 @@
 # TorNet
 
-> **TorNet 3.0 is in development on this branch and is not released.**
-> The latest release is **2.2.2**. If you use 2.2.1 or earlier, upgrade now
-> (`pipx upgrade python-tornet` or `pip install --upgrade python-tornet`):
-> those versions can reveal your real IP address and leak DNS lookups.
+> **TorNet 3.0.0rc1 is a release candidate on this branch and is not
+> released.** The latest release is **2.2.2**. If you use 2.2.1 or earlier,
+> upgrade now (`pipx upgrade python-tornet` or
+> `pip install --upgrade python-tornet`): those versions can reveal your
+> real IP address and leak DNS lookups.
 
 TorNet starts, checks and stops Tor on Linux, from the command line or from
 Python. It runs its own Tor process, waits until Tor is really connected,
@@ -131,7 +132,10 @@ tornet bridge clear
 ```
 
 - Bridge lines are never read from the command line, are stored in a file
-  only you can read (`chmod 600`), and are removed from every message.
+  only you can read (`chmod 600`), and are removed from every message. With
+  bridges, Tor logs errors only, because at its default log level Tor
+  0.4.9.18 wrote bridge addresses into its log. Tor's own cache in TorNet's
+  data directory still holds the bridges it used.
 - Bridges need **Lyrebird**, which you install yourself: from your
   distribution if it has a package, or the one in the Tor Expert Bundle
   from torproject.org after checking its signature. Set its path with
