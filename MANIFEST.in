@@ -1,5 +1,3 @@
-# Ship a complete, runnable test suite in the sdist (the tests read the
-# Docker files and docs to check their safety settings).
+# The test suite is kept locally by the maintainer and is not published.
 include CHANGELOG.md DOCKER.md Dockerfile docker-compose.yml index.html
-include pytest.ini requirements-dev.txt
-recursive-include tests *.py
+prune tests
