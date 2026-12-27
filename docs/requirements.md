@@ -150,6 +150,8 @@ proxy does not hide.
 | RB3 | If bridges are configured, `start` uses them (`UseBridges 1`) and never connects directly. Connecting directly needs an explicit `--no-bridges`. |
 | RB4 | Before starting, TorNet asks the Lyrebird binary which transports it supports, using the pluggable transport protocol (`TOR_PT_CLIENT_TRANSPORTS`, with the reply `CMETHOD` / `CMETHOD-ERROR` / `CMETHODS DONE`, pt-spec ipc). If a needed transport is missing, it refuses with a message naming the transport and how to get a newer Lyrebird. It never downloads anything. |
 | RB5 | A transport is called working only after a real bootstrap to 100% with a capture of what leaves the machine, DNS included. Otherwise it is marked "experimental, not verified". |
+| RB6 | With bridges and a password-protected upstream proxy, the proxy user name and password are percent-encoded in the torrc, because Tor puts them into `TOR_PT_PROXY` (an RFC 3986 URI) without encoding them (E3b). Without bridges they are written unchanged. |
+| RB7 | WebTunnel stays refused until a WebTunnel bridge reaches bootstrap 100% in the capture test (RB5). |
 
 ## Podman container
 

@@ -263,3 +263,102 @@ validation to Lyrebird and Tor.
 Lyrebird is a separate program. TorNet will look for it on `PATH` and in
 common locations, and print installation instructions if it is missing. It
 never installs it.
+
+### Bridge options TorNet sets
+
+| Option | When TorNet sets it | What the manual says | Source |
+|--------|--------------------|----------------------|--------|
+| `UseBridges 1` | Whenever bridges are configured and `--no-bridges` is not given. | "When set, Tor will fetch descriptors for each bridge listed in the "Bridge" config lines, and use these relays as both entry guards and directory guards." | S1 line 1731 |
+| `Bridge transport IP:ORPort [fingerprint] key=val...` | One line per stored bridge, after TorNet checked its shape. | "If "transport" is provided, it must match a ClientTransportPlugin line. ... Tor passes any "key=val" settings to the pluggable transport proxy as per-connection arguments when connecting to the bridge." | S1 line 1076 |
+| `ClientTransportPlugin transports exec path` | One line listing the transports the bridges use, with the Lyrebird path. | "the Tor client launches the pluggable transport proxy executable in path-to-binary ... and forwards its traffic to it." | S1 line 347 |
+
+TorNet checks which transports the binary supports before starting Tor,
+using the PT protocol (`TOR_PT_CLIENT_TRANSPORTS`, replies `CMETHOD` and
+`CMETHODS DONE`; S24, S25). The probe starts the binary in an empty
+temporary directory with a minimal environment and closes it right after.
+
+## Transports with TorNet: test results (E3)
+
+Lyrebird 0.10.0 from the Tor Expert Bundle 16.0.4 (S29), with its built-in
+bridges (3 obfs4, 1 meek, 2 snowflake), Tor 0.4.9.18, on 2026-12-27. Each
+run used `tornet start` in an isolated network namespace with every packet
+captured inside it and on its external interface. DNS went through a
+forwarded resolver address, so every lookup appears in the capture. A run
+counts as passed only with bootstrap 100%, a request through Tor that
+check.torproject.org confirmed as a Tor exit, and:
+
+- through a proxy: no DNS at all and no packet other than loopback traffic
+  (Tor to Lyrebird, Lyrebird to the forwarded proxy port);
+- without a proxy: no DNS name other than those in the transport's own
+  bridge arguments, and, for obfs4, TCP only to the bridge addresses.
+
+The proxies were the local test proxies of E2. The password tests used
+`p#ss "w0rd" \ x`.
+
+| Transport | No proxy | SOCKS5 | SOCKS5 + password | HTTP CONNECT | HTTP CONNECT + password |
+|-----------|----------|--------|-------------------|--------------|-------------------------|
+| obfs4 | passed | passed | passed | passed | passed |
+| meek_lite | passed | passed | passed | passed | passed |
+| Snowflake | passed: a confirmed Tor exit in 3 of 4 runs, including the final run on the rc1 code; in the other, bootstrap reached 100% but the first request through Tor failed | **failed**: Snowflake asked the SOCKS5 proxy for UDP (`UDP ASSOCIATE`), which the proxy refused; no traffic left outside the proxy | **failed** (first matrix) | **failed**: no bootstrap; no traffic left outside the proxy | **failed** (first matrix) |
+| WebTunnel | **not tested**: no WebTunnel bridge line was available (the Moat built-in list, S30, has none) | not tested | not tested | not tested | not tested |
+
+Only the combinations marked "passed" are allowed (`tornet/combos.py`).
+TorNet refuses all others with a message, including every WebTunnel
+combination, which is therefore **experimental, not verified** and
+unavailable in 3.0.0rc1.
+
+What each transport sent outside Tor without a proxy (all runs):
+
+| Transport | DNS lookups | Direct connections |
+|-----------|-------------|--------------------|
+| obfs4 | none | TCP to the bridge addresses only |
+| meek_lite | 1 name, the `front=` domain | TLS to the CDN address of that name |
+| Snowflake | 7 names from `fronts=` and `ice=` (broker front domains, STUN servers) | TLS to the broker CDN; UDP to STUN servers and WebRTC peers |
+
+Notes:
+
+- The first full matrix had two problems in the test itself: it counted
+  Tor-to-Lyrebird loopback traffic as a leak, and it counted reply packets
+  as destinations. Both were fixed, and every combination listed as
+  "passed" was rerun and passed with the fixed checks. In the first matrix,
+  obfs4 through SOCKS5 stopped at bootstrap 72%; it passed on rerun.
+- Every password combination failed in the first matrix. The cause is
+  described in E3b; after the fix every password combination above passed.
+
+## Proxy passwords with bridges (E3b)
+
+With bridges, Tor does not log in to the upstream proxy itself. It starts
+Lyrebird with `TOR_PT_PROXY`, which the PT specification defines as "a URI
+[RFC3986] of the format `<proxy_type>://[<user_name>[:<password>][@]<ip>:<port>`"
+(S24). In an RFC 3986 URI, characters such as space, `#`, `/`, `?` and `%`
+must be percent-encoded inside the user name and password.
+
+Tor 0.4.9.18 builds this value with
+`tor_asprintf(&uri, "socks5://%s:%s@%s:%d", options->Socks5ProxyUsername, options->Socks5ProxyPassword, ...)`
+and `tor_asprintf(&uri, "http://%s@%s:%d", options->HTTPSProxyAuthenticator, ...)`,
+without escaping (`get_pt_proxy_uri()` in `src/feature/client/transports.c`,
+<https://gitlab.torproject.org/api/v4/projects/tpo%2Fcore%2Ftor/repository/files/src%2Ffeature%2Fclient%2Ftransports.c/raw?ref=tor-0.4.9.18>,
+HTTP 200, `25e19550d24b6149`).
+
+Measured on 2026-12-27 for 34 characters (space ``# " \ ' : @ / ? % & = + ; , $ ! * ( ) [ ] { } < > | ` ^ ~ - . _ é``),
+each alone in the password `ab?cd`, with SOCKS5 and HTTP:
+
+1. **TorNet to Tor.** A transport stub recorded the `TOR_PT_PROXY` value
+   Tor produced from TorNet's torrc. Tor copied the credentials byte for
+   byte, with no escaping (68 of 68 runs).
+2. **Tor to Lyrebird, unencoded.** With the raw password, Lyrebird exited
+   without `PROXY DONE` for 17 characters: space, `" # / < > ? [ \ ] ^ ` { | }`
+   and `é`. With `%` it accepted the value but decodes `%cd` as an escape,
+   so it would send a different password.
+3. **Lyrebird to the proxy, encoded.** TorNet now percent-encodes the proxy
+   user name and password when, and only when, bridges are used. A real
+   proxy holding the exact password logged `AUTH ok` in 68 of 68 runs (34
+   characters, SOCKS5 and HTTP), through Lyrebird and a built-in obfs4
+   bridge.
+
+So the limit is upstream (Tor does not escape what the PT spec requires to
+be a URI), and TorNet works around it without restricting characters. If a
+future Tor escapes the value itself, the password would be encoded twice,
+the proxy would refuse it, and `start` would report NOT CONNECTED; it would
+not leak. Without bridges Tor logs in itself and TorNet writes the password
+unchanged (E2).

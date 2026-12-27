@@ -67,6 +67,8 @@ def run(network=False, extra_checks=()):
     except TorNetError as exc:
         out.append(Check(FAIL, "tor", str(exc)))
 
+    out.extend(_transport_checks(settings))
+
     for topic, path in (("config dir", paths.config_dir()), ("data dir", paths.data_dir()),
                         ("runtime dir", paths.runtime_dir())):
         out.append(_dir_check(path, topic))
@@ -105,6 +107,33 @@ def run(network=False, extra_checks=()):
     else:
         out.append(Check(INFO, "network", "Not tested (no network checks without --network)."))
     return out
+
+
+def _transport_checks(settings):
+    from . import bridges, pt
+    checks = []
+    try:
+        configured = bridges.load()
+    except TorNetError as exc:
+        return [Check(FAIL, "bridges", str(exc))]
+    needed = sorted({b.transport for b in configured})
+    try:
+        binary = pt.find(settings.pt_binary if settings else None)
+        supported, version = pt.probe(binary)
+        checks.append(Check(OK, "lyrebird", f"{binary}, version {version or 'unknown'}; supports: "
+                            + (", ".join(sorted(supported)) or "none of obfs4, snowflake, webtunnel, meek_lite")))
+        missing = sorted(set(needed) - supported)
+        if missing:
+            checks.append(Check(FAIL, "bridges", f"Configured bridges need {', '.join(missing)}, "
+                                "which this Lyrebird does not support; 'tornet start' will refuse."))
+    except TorNetError as exc:
+        checks.append(Check(FAIL if needed else INFO, "lyrebird", str(exc)))
+    if configured:
+        counts = ", ".join(f"{sum(b.transport == t for b in configured)} {t}" for t in needed)
+        checks.append(Check(INFO, "bridges", f"{len(configured)} configured ({counts}); 'tornet start' uses them."))
+    else:
+        checks.append(Check(INFO, "bridges", "None configured; 'tornet start' connects to Tor directly."))
+    return checks
 
 
 def _system_tor_checks():

@@ -113,6 +113,7 @@ class StartOptions:
     secrets: list = field(default_factory=list)       # strings to redact from output
     transports: list = field(default_factory=list)
     proxy_summary: str = None
+    pt_version: str = None
     foreground: bool = False
 
 

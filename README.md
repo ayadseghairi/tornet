@@ -4,8 +4,6 @@
 > The latest release is **2.2.2**. If you use 2.2.1 or earlier, upgrade now
 > (`pipx upgrade python-tornet` or `pip install --upgrade python-tornet`):
 > those versions can reveal your real IP address and leak DNS lookups.
-> Arch Linux users: the AUR package `python-tornet` is still at 2.2.0; do
-> not use it until it is updated.
 
 TorNet starts, checks and stops Tor on Linux, from the command line or from
 Python. It runs its own Tor process, waits until Tor is really connected,
@@ -31,7 +29,9 @@ Each feature is marked by what was actually tested.
 | System mode: `status --system`, `identity new --system` (read-only; never starts, stops or reconfigures system Tor) | works (tested against a Tor with the system layout: control socket and group-readable cookie). The real Fedora/Debian service is **not verified** (it needs your user in the `toranon`/`debian-tor` group) |
 | `tornet diagnose` (local checks; `--network` asks check.torproject.org through Tor only) | works (tested) |
 | Upstream proxy for a direct Tor connection: SOCKS5 or HTTP CONNECT, optional user name and password | works (tested with local test proxies and traffic capture: Tor connected only to the proxy, no DNS; wrong password or proxy down → NOT CONNECTED). Proxies on another machine and SSH tunnels: **not verified** |
-| Bridges: obfs4, Snowflake, WebTunnel, meek_lite (with Lyrebird) | planned |
+| Bridges with Lyrebird: obfs4, meek_lite | works (tested with Lyrebird 0.10.0 and the Tor Expert Bundle's built-in bridges, with traffic capture), also through a SOCKS5 or HTTP CONNECT proxy, with or without a password |
+| Bridges: Snowflake | works without a proxy (tested: a confirmed Tor exit in 3 of 4 runs, including the final run on the rc1 code; in the other, bootstrap reached 100% but the first request through Tor failed, so Snowflake can be unreliable). **Refused through any proxy**: it needs UDP, which SOCKS5 test proxies and HTTP CONNECT do not carry |
+| Bridges: WebTunnel | **experimental, not verified**: refused in 3.0.0rc1 (no bridge line was available to test) |
 | Podman container | planned |
 
 ## Install
@@ -113,8 +113,41 @@ tornet start --proxy socks5://alice@127.0.0.1:1080 --proxy-password-file ~/.conf
   `ssh -D 1080 you@server` and then
   `tornet start --proxy socks5://127.0.0.1:1080` (not tested by TorNet yet).
 - `https://` proxies are refused: Tor only speaks plain HTTP CONNECT.
-- obfs4 and the other bridges through a proxy: see the bridges section
-  once they are available; untested combinations are refused.
+- Bridges through a proxy: see [Bridges](#bridges); untested combinations
+  are refused.
+
+### Bridges
+
+Bridges may help where Tor is blocked. They are not guaranteed to work,
+and a censor may still detect or block them.
+
+```bash
+tornet bridge add --file my-bridges.txt   # or paste lines on standard input
+tornet bridge list                        # shown masked
+tornet start                              # uses the bridges; never connects without them
+tornet start --no-bridges                 # connect directly instead
+tornet bridge remove 2
+tornet bridge clear
+```
+
+- Bridge lines are never read from the command line, are stored in a file
+  only you can read (`chmod 600`), and are removed from every message.
+- Bridges need **Lyrebird**, which you install yourself: from your
+  distribution if it has a package, or the one in the Tor Expert Bundle
+  from torproject.org after checking its signature. Set its path with
+  `pt_binary` in `~/.config/tornet/config.json` if it is not on `PATH`.
+  TorNet asks Lyrebird which transports it supports and refuses to start
+  if one is missing. It never downloads anything.
+- **What leaves your machine outside Tor:** obfs4 connects only to the
+  bridge. Without a proxy, **meek_lite and Snowflake look up host names
+  with your normal DNS resolver and connect directly to their servers**
+  (a CDN, the Snowflake broker, STUN servers, Snowflake volunteers) before
+  Tor is connected. See the [threat model](docs/threat-model.md#4a-what-each-transport-sends-outside-tor-before-tor-is-connected).
+- Combinations of transport and proxy that did not pass TorNet's tests are
+  refused, including every Snowflake proxy combination and WebTunnel.
+- With bridges and a password-protected proxy, TorNet URL-encodes the user
+  name and password, because Tor hands them to Lyrebird inside a URL
+  without encoding them ([details](docs/tor-reference.md#proxy-passwords-with-bridges-e3b)).
 
 ### Use the SOCKS port
 

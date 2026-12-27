@@ -50,14 +50,33 @@ the goals below, the feature loses.
 
 | ID | Goal | How |
 |----|------|-----|
-| G1 | **Fail closed.** | TorNet never falls back to a direct connection. If Tor is not reachable, or has not reached bootstrap 100%, every TorNet operation that would send traffic fails with an error. `status` reports CONNECTED only at bootstrap phase 100 (see [tor-reference.md](tor-reference.md)). With `--proxy`, Tor is started with `Socks5Proxy` from the first moment, so it never tries a direct connection. If the proxy is down or wrong, TorNet's bootstrap timeout reports NOT CONNECTED. |
-| G2 | **DNS through Tor.** | TorNet's own requests use `socks5h`, so Tor resolves hostnames. Proxy environment variables (`HTTPS_PROXY`, `NO_PROXY`, ...) are ignored. |
+| G1 | **Fail closed.** | TorNet never falls back to a direct connection. If Tor is not reachable, or has not reached bootstrap 100%, every TorNet operation that would send traffic fails with an error. `status` reports CONNECTED only at bootstrap phase 100 (see [tor-reference.md](tor-reference.md)). With `--proxy`, Tor is started with `Socks5Proxy` or `HTTPSProxy` from the first moment, so it never tries a direct connection. With bridges, Tor is started with `UseBridges 1` and only those bridges, so it never connects to public relays directly; a direct connection needs an explicit `--no-bridges`. If the proxy or the bridges do not work, TorNet's bootstrap timeout reports NOT CONNECTED and stops Tor. Combinations of transport and proxy that did not pass TorNet's tests are refused. |
+| G2 | **DNS through Tor for TorNet's own requests.** | TorNet's own requests use `socks5h`, so Tor resolves hostnames. Proxy environment variables (`HTTPS_PROXY`, `NO_PROXY`, ...) are ignored. **Exception, by design of the transports:** without an upstream proxy, the meek_lite and Snowflake transports look up host names with the system resolver, outside Tor, before Tor is connected (measured in test E3, see section 4a). obfs4 makes no DNS lookups. With an upstream proxy, no transport that TorNet allows made a DNS lookup. |
 | G3 | **Local-only control and proxy.** | SOCKS binds to `127.0.0.1` only. Control uses a Unix socket in a 0700 directory, or a loopback port. Authentication is SAFECOOKIE, never the deprecated COOKIE method and never no-auth. |
 | G4 | **Secrets stay out of output.** | Bridge lines, cookies, passwords and the user's real IP are never written to logs, error messages or status output. Bridge lines, and an upstream proxy address that is not on loopback, are shown masked. The `HOST` and `HOSTADDR` fields of Tor bootstrap warnings are redacted, because they can contain a bridge address. |
 | G5 | **Private files.** | Configuration and data directories are created 0700 and files 0600. TorNet refuses to use them if they are owned by another user or readable by others. |
 | G6 | **Don't disturb the system.** | TorNet never stops, restarts or reconfigures system Tor. Managed mode uses its own DataDirectory and a non-default SOCKS port, never 9050. TorNet never installs packages, runs `pip`, uses `sudo`, or changes system files without explicit consent. It prints the commands for the user to run instead. |
-| G7 | **No phoning home.** | No telemetry, analytics, update checks or automatic crash uploads. TorNet makes no network connection of its own except through Tor, and only when the user asks for one (for example an IP check). |
+| G7 | **No phoning home.** | No telemetry, analytics, update checks or automatic crash uploads. TorNet's own requests go only through Tor, and only when the user asks for one (for example an IP check). Tor itself, and the transport Lyrebird runs for it, connect directly to relays, bridges, or the transport's servers (section 4a), or only to the upstream proxy when one is set. |
 | G8 | **Honest status.** | Errors say what failed and what the user can do. TorNet never claims anonymity or guaranteed circumvention, and never reports a new identity or exit IP that Tor did not provide. |
+
+## 4a. What each transport sends outside Tor before Tor is connected
+
+Measured on 2026-12-27 with Lyrebird 0.10.0 and the built-in bridges of
+the Tor Expert Bundle 16.0.4, without an upstream proxy, in an isolated
+network namespace with every packet captured (test E3, see
+[tor-reference.md](tor-reference.md)). Everything listed here is sent
+**directly**, not through Tor. A network observer (T1) sees it.
+
+| Transport | DNS lookups (system resolver) | Direct connections |
+|-----------|-------------------------------|--------------------|
+| obfs4 | none | TCP to the bridge addresses only |
+| meek_lite | the front domain named in the bridge line (in the test, one name) | TLS (TCP 443) to the CDN behind that name |
+| Snowflake | the broker's front domains and the STUN servers named in the bridge line (in the test, 7 names) | TLS to the broker's CDN; UDP to STUN servers and to the WebRTC peers (Snowflake proxies, run by volunteers, who see the user's IP address) |
+| WebTunnel | not measured | not measured (no bridge line was available for testing) |
+
+A censor can therefore see that a meek_lite or Snowflake user contacted the
+CDN, broker and STUN names in the bridge line, and can block those names or
+addresses.
 
 ## 5. Users in censored networks (U1)
 

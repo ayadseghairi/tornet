@@ -35,6 +35,13 @@ All sources were opened on 2026-12-27 (UTC). S23 is a local file.
 | S21 | GitHub issues #9, #10 and #15 of `ayadseghairi/tornet`, read with `gh issue view` | 200 | (not hashed) |
 | S22 | RFC 1928, SOCKS Protocol Version 5: <https://www.rfc-editor.org/rfc/rfc1928.txt> | 200 | `ddc2916419a52bed` |
 | S23 | OpenSSH `ssh(1)` manual page, installed locally from `openssh-clients-10.6p1-1.fc45` (rendered with `man ssh`) | local file | `a16e4e5d5e4e86c0` |
+| S24 | Pluggable Transport spec, configuration environment (`TOR_PT_CLIENT_TRANSPORTS`, `TOR_PT_PROXY`, `TOR_PT_EXIT_ON_STDIN_CLOSE`): <https://spec.torproject.org/pt-spec/configuration-environment.html> | 200 | `17887cbefd762047` |
+| S25 | Pluggable Transport spec, IPC (`CMETHOD`, `CMETHOD-ERROR`, `CMETHODS DONE`, `PROXY DONE`, `PROXY-ERROR`, `STATUS`): <https://spec.torproject.org/pt-spec/ipc.html> | 200 | `dc1421028fb00cef` |
+| S26 | Pluggable Transport spec, per-connection arguments: <https://spec.torproject.org/pt-spec/per-connection-args.html> | 200 | `c2d235e1b016d6e2` |
+| S27 | Pluggable Transport spec, anonymity considerations: <https://spec.torproject.org/pt-spec/anonymity-considerations.html> | 200 | `6b4a996f46b87f36` |
+| S28 | Lyrebird ChangeLog (main), via the GitLab API: <https://gitlab.torproject.org/api/v4/projects/tpo%2Fanti-censorship%2Fpluggable-transports%2Flyrebird/repository/files/ChangeLog/raw?ref=main> | 200 | `843ffd1b93154bef` |
+| S29 | Tor Expert Bundle 16.0.4 for Linux x86_64: <https://dist.torproject.org/torbrowser/16.0.4/tor-expert-bundle-linux-x86_64-16.0.4.tar.gz>, checked with its `.asc` signature (good signature from the Tor Browser signing key `EF6E286DDA85EA2A4BA7DE684E2C6E8793298290`). Contains Lyrebird 0.10.0 and `pt_config.json` with the built-in bridges. | 200 | `a5ac5838df392c79` |
+| S30 | Tor Project Moat API, built-in bridges: `POST https://bridges.torproject.org/moat/circumvention/builtin`, sent through Tor on 2026-12-27. It returned meek, meek-azure, obfs4 and snowflake bridges, and no webtunnel. | 200 | (not hashed; contains bridge lines) |
 
 S1 was opened again at 2026-12-27T17:57:37Z for the `Socks5Proxy` options.
 The copy was the same (same SHA-256 prefix).

@@ -6,9 +6,14 @@ from .errors import NotRunning
 
 
 def build_options(socks_port=None, timeout=None, foreground=False, tor_binary=None,
-                  proxy=None, proxy_password=None, proxy_password_file=None, interactive=None):
+                  proxy=None, proxy_password=None, proxy_password_file=None, interactive=None,
+                  bridges=None, no_bridges=False):
     """proxy: 'socks5://[USER@]IP:PORT' or 'http://[USER@]IP:PORT'. The password
-    comes from proxy_password (API only), proxy_password_file or a prompt."""
+    comes from proxy_password (API only), proxy_password_file or a prompt.
+
+    bridges: None uses the stored bridges (tornet bridge add); a string or a
+    list of bridge lines uses those instead. If any bridges are configured,
+    Tor never connects directly unless no_bridges=True."""
     from . import combos
     from . import proxy as proxymod
     settings = load_settings()
@@ -17,27 +22,51 @@ def build_options(socks_port=None, timeout=None, foreground=False, tor_binary=No
         timeout=timeout or settings.bootstrap_timeout,
         tor_binary=tor_binary or settings.tor_binary,
         foreground=foreground)
+    from . import bridges as bridgemod
+    if no_bridges:
+        if bridges:
+            from .errors import ConfigError
+            raise ConfigError("Bridges were given together with --no-bridges.")
+        chosen = []
+    elif bridges is None:
+        chosen = bridgemod.load()
+    elif isinstance(bridges, str):
+        chosen = bridgemod.parse_many(bridges)
+    else:
+        chosen = [b if isinstance(b, bridgemod.Bridge) else bridgemod.parse_line(b) for b in bridges]
+    if chosen:
+        opts.transports = sorted({b.transport for b in chosen})
+        opts.secrets += bridgemod.secrets(chosen)
+
     scheme = None
     if proxy:
         p = proxymod.parse(proxy)
         proxymod.check_not_own_socks(p, opts.socks_host, opts.socks_port)
         if proxy_password is not None:
-            password = proxymod._check_password(proxy_password) if p.username else None
             if not p.username:
                 from .errors import ConfigError
                 raise ConfigError("A proxy password needs a user name in the proxy URL.")
+            password = proxymod._check_password(proxy_password)
         else:
             password = proxymod.read_password(p, proxy_password_file, interactive)
-        opts.extra_lines += proxymod.torrc_lines(p, password)
+        opts.extra_lines += proxymod.torrc_lines(p, password, for_transport=bool(chosen))
         opts.secrets += proxymod.secrets(p, password)
+        if p.username and chosen:
+            from urllib.parse import quote as _q
+            opts.secrets += [_q(password, safe="")]
         opts.proxy_summary = p.summary()
         scheme = p.scheme
-    combos.check(set(opts.transports), scheme)
+    combos.check(set(opts.transports), scheme, auth=bool(proxy and p.username))
+    if chosen:
+        from . import pt
+        binary = pt.find(settings.pt_binary)
+        opts.pt_version = pt.require(binary, set(opts.transports))
+        opts.extra_lines += bridgemod.torrc_lines(chosen, binary)
     return opts
 
 
 def start(socks_port=None, timeout=None, report=print, proxy=None, proxy_password=None,
-          proxy_password_file=None):
+          proxy_password_file=None, bridges=None, no_bridges=False):
     """Start TorNet's own Tor (if not running) and wait for bootstrap 100%.
     Returns the instance state. Raises a TorNetError subclass on failure;
     Tor is then stopped again."""
@@ -47,7 +76,8 @@ def start(socks_port=None, timeout=None, report=print, proxy=None, proxy_passwor
         if st.connected:
             return state
     opts = build_options(socks_port, timeout, proxy=proxy, proxy_password=proxy_password,
-                         proxy_password_file=proxy_password_file, interactive=False)
+                         proxy_password_file=proxy_password_file, interactive=False,
+                         bridges=bridges, no_bridges=no_bridges)
     state, _proc = managed.start(opts, report=report)
     return state
 

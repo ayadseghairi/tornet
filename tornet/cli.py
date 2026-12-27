@@ -50,6 +50,17 @@ def parser():
                         "(HTTP CONNECT, unencrypted). May help when Tor is blocked; not guaranteed.")
     s.add_argument("--proxy-password-file", metavar="FILE",
                    help="file (mode 0600) holding the proxy password; otherwise you are prompted")
+    s.add_argument("--no-bridges", action="store_true",
+                   help="connect to Tor directly even though bridges are configured")
+
+    b = sub.add_parser("bridge", help="manage bridge lines (obfs4, snowflake, webtunnel, meek_lite)")
+    bsub = b.add_subparsers(dest="bridge_command", metavar="ACTION")
+    ba = bsub.add_parser("add", help="add bridge lines from standard input or --file (never from the command line)")
+    ba.add_argument("--file", metavar="FILE", help="read bridge lines from this file")
+    bsub.add_parser("list", help="show configured bridges, masked")
+    br = bsub.add_parser("remove", help="remove bridge number N (see list)")
+    br.add_argument("number", type=int)
+    bsub.add_parser("clear", help="remove all bridges")
 
     sp = sub.add_parser("stop", help="stop TorNet's own Tor")
     sp.add_argument("--system", action="store_true", help=argparse.SUPPRESS)
@@ -101,8 +112,12 @@ def cmd_start(args, ui):
         raise Unsupported(SYSTEM_REFUSED.format("start"))
     from .api import build_options
     opts = build_options(args.socks_port, args.timeout, args.foreground, args.tor_binary,
-                         proxy=args.proxy, proxy_password_file=args.proxy_password_file)
+                         proxy=args.proxy, proxy_password_file=args.proxy_password_file,
+                         no_bridges=args.no_bridges)
     ui.secrets += opts.secrets
+    if opts.transports:
+        ui.say(f"Using bridges ({', '.join(opts.transports)}) with Lyrebird {opts.pt_version or ''}. "
+               "Tor will not connect without them.".replace("  ", " "))
     if opts.proxy_summary:
         ui.say(f"Using {opts.proxy_summary}. The proxy operator can see your IP address and that "
                "you use Tor; the connection to the proxy is not encrypted.")
@@ -209,6 +224,39 @@ def cmd_rotate(args, ui):
     return 0
 
 
+def cmd_bridge(args, ui):
+    from . import bridges
+    action = args.bridge_command
+    if action == "add":
+        if args.file:
+            text = open(args.file, encoding="utf-8", errors="replace").read()
+        else:
+            if sys.stdin.isatty():
+                ui.say("Paste bridge lines, then press Ctrl+D:")
+            text = sys.stdin.read()
+        added, dup = bridges.add(text)
+        ui.say(f"Added {added} bridge(s)" + (f"; {dup} already present" if dup else "") +
+               f". Stored in {bridges.store_path()} (mode 0600).")
+        return 0
+    if action == "list":
+        current = bridges.load()
+        if not current:
+            ui.say("No bridges configured. Tor connects directly unless you add some.")
+        for n, br in enumerate(current, 1):
+            ui.say(f"{n:>2}  {br.masked()}")
+        return 0
+    if action == "remove":
+        bridges.remove(args.number)
+        ui.say(f"Removed bridge {args.number}.")
+        return 0
+    if action == "clear":
+        bridges.save([])
+        ui.say("Removed all bridges.")
+        return 0
+    ui.say("Usage: tornet bridge {add,list,remove,clear}")
+    return 2
+
+
 def cmd_diagnose(args, ui):
     from . import diagnose
     checks = diagnose.run(network=args.network)
@@ -253,7 +301,7 @@ def main(argv=None):
         args = parser().parse_args(argv)
         handlers = {"start": cmd_start, "stop": cmd_stop, "status": cmd_status,
                     "identity": cmd_identity, "ip": cmd_ip, "rotate": cmd_rotate,
-                    "diagnose": cmd_diagnose}
+                    "diagnose": cmd_diagnose, "bridge": cmd_bridge}
         if args.command is None:
             parser().print_help()
             return 2

@@ -12,6 +12,7 @@ import getpass
 import ipaddress
 import re
 import sys
+import urllib.parse
 from dataclasses import dataclass
 
 from . import paths
@@ -135,20 +136,43 @@ def read_password(proxy, password_file=None, interactive=None):
     return _check_password(getpass.getpass(f"Password for proxy user '{proxy.username}': "))
 
 
-def torrc_lines(proxy, password):
-    """torrc lines for the proxy (options listed in docs/tor-reference.md)."""
+def _for_transport(text):
+    """Percent-encode for TOR_PT_PROXY.
+
+    With bridges, Tor does not log in to the proxy itself: it hands the
+    credentials to the pluggable transport inside TOR_PT_PROXY, which the PT
+    spec defines as an RFC 3986 URI. Tor 0.4.9.18 inserts them without
+    escaping (src/feature/client/transports.c, get_pt_proxy_uri), so a
+    password with '#', a space, '/', '?', '%' ... broke Lyrebird's login
+    (test E3b). Encoding them here gives a valid URI; Lyrebird decodes it.
+    """
+    encoded = urllib.parse.quote(text, safe="")
+    if len(encoded) > 255:
+        raise ConfigError("With bridges, the proxy user name and password must each be at most "
+                          "255 characters after URL encoding; this one is longer.")
+    return encoded
+
+
+def torrc_lines(proxy, password, for_transport=False):
+    """torrc lines for the proxy (options listed in docs/tor-reference.md).
+
+    for_transport: bridges are used, so the credentials reach the proxy
+    through the pluggable transport (see _for_transport)."""
     addr = f"{proxy.host}:{proxy.port}"
+    user, pw = proxy.username, password
+    if user and for_transport:
+        user, pw = _for_transport(user), _for_transport(pw)
     if proxy.scheme == "socks5":
         lines = [f"Socks5Proxy {addr}"]
-        if proxy.username:
-            lines += [f"Socks5ProxyUsername {quote(proxy.username)}",
-                      f"Socks5ProxyPassword {quote(password)}"]
+        if user:
+            lines += [f"Socks5ProxyUsername {quote(user)}",
+                      f"Socks5ProxyPassword {quote(pw)}"]
         return lines
     lines = [f"HTTPSProxy {addr}"]
-    if proxy.username:
-        if ":" in proxy.username:
+    if user:
+        if ":" in user:
             raise ConfigError("An HTTP proxy user name cannot contain ':'.")
-        lines.append(f"HTTPSProxyAuthenticator {quote(proxy.username + ':' + password)}")
+        lines.append(f"HTTPSProxyAuthenticator {quote(user + ':' + pw)}")
     return lines
 
 
