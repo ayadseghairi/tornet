@@ -336,14 +336,6 @@ def signal_handler(sig, frame):
     print(f"\n{white} [{red}!{white}] {red}Program terminated by user.{reset}")
     sys.exit(0)
 
-def check_internet_connection():
-    """Check if internet connection is available"""
-    try:
-        response = requests.get('http://www.google.com', timeout=5)
-        return True
-    except requests.RequestException:
-        error("Internet connection required but not available.", 9)
-
 def initialize_environment():
     """Initialize tor environment"""
     service_action("start")
@@ -391,7 +383,6 @@ def main():
     except ImportError:
         error("requests package not found. Run with --auto-fix to install automatically.", 11)
 
-    check_internet_connection()
     print_banner()
     initialize_environment()
     
