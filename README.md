@@ -22,6 +22,26 @@ Published on [PyPI](https://pypi.org/project/python-tornet/) · 252 ⭐
   itself increase anonymity. For browsing, use Tor Browser.
 - TorNet does not guarantee that Tor can connect from a censored network.
 
+## Threat model (TorNet 3.0, in development)
+
+TorNet 3.0 is designed to protect people on Linux who want specific programs
+to use Tor, including people in censored networks who may be at risk if the
+tool fails. In short:
+
+- **Against whom:** a local network observer, ISP or censor; the sites you
+  visit; other users on the same machine or network; and anyone who later
+  reads your files or logs.
+- **What it does:** fails closed (never connects directly when Tor is not
+  ready), resolves DNS through Tor, keeps the proxy and control access local
+  and authenticated, keeps bridge lines and secrets out of logs, never
+  touches system Tor, and sends no telemetry.
+- **What it does not do:** protect programs that are not set up to use its
+  SOCKS port, hide that you use Tor, guarantee a connection through
+  censorship, protect a compromised machine, or make you anonymous.
+
+Read the full [threat model](docs/threat-model.md). To report a security
+problem, see [SECURITY.md](SECURITY.md); please do not open a public issue.
+
 ## What 2.2.2 fixes
 
 - `tornet --ip` and `ma_ip()` only check through Tor. If Tor is not
