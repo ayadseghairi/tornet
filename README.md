@@ -32,7 +32,7 @@ Each feature is marked by what was actually tested.
 | Bridges with Lyrebird: obfs4, meek_lite | works (tested with Lyrebird 0.10.0 and the Tor Expert Bundle's built-in bridges, with traffic capture), also through a SOCKS5 or HTTP CONNECT proxy, with or without a password |
 | Bridges: Snowflake | works without a proxy (tested: a confirmed Tor exit in 3 of 4 runs, including the final run on the rc1 code; in the other, bootstrap reached 100% but the first request through Tor failed, so Snowflake can be unreliable). **Refused through any proxy**: it needs UDP, which SOCKS5 test proxies and HTTP CONNECT do not carry |
 | Bridges: WebTunnel | **experimental, not verified**: refused in 3.0.0rc1 (no bridge line was available to test) |
-| Podman container | planned |
+| Rootless Podman container | works (tested with Podman 6.2.1: rootless, port on `127.0.0.1` only, other containers refused). No bridges inside the container |
 
 ## Install
 
@@ -148,6 +148,24 @@ tornet bridge clear
 - With bridges and a password-protected proxy, TorNet URL-encodes the user
   name and password, because Tor hands them to Lyrebird inside a URL
   without encoding them ([details](docs/tor-reference.md#proxy-passwords-with-bridges-e3b)).
+
+### Podman
+
+```bash
+podman build --format docker -t tornet .
+podman run -d --name tornet -p 127.0.0.1:9350:9350 \
+    -v tornet-data:/home/tornet/.local/share/tornet tornet
+podman healthcheck run tornet     # exit 0 only at bootstrap 100%
+curl --socks5-hostname 127.0.0.1:9350 https://check.torproject.org/api/ip
+podman stop tornet
+```
+
+- Rootless: Tor runs as the unprivileged user `tornet`.
+- Publish the port on `127.0.0.1` only. Inside the container Tor listens
+  on the container's own address and accepts only that address, read when
+  the container starts. Other containers and the LAN cannot use it (tested
+  for other containers; for a LAN client only simulated).
+- The image contains no Lyrebird, so bridges are refused in the container.
 
 ### Use the SOCKS port
 

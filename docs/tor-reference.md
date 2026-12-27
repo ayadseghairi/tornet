@@ -362,3 +362,49 @@ future Tor escapes the value itself, the password would be encoded twice,
 the proxy would refuse it, and `start` would report NOT CONNECTED; it would
 not leak. Without bridges Tor logs in itself and TorNet writes the password
 unchanged (E2).
+
+## Podman container: test results (E4)
+
+Rootless Podman 6.2.1 on Fedora, image built from `Containerfile` with
+`podman build --format docker` (Podman keeps `HEALTHCHECK` only in that
+format), 2026-12-27.
+
+| Check | Result |
+|-------|--------|
+| User | `uid=10001(tornet)`; Tor runs as the same user. |
+| Listener and policy, pasta networking (rootless default) | Tor listened on the container's own address only (`192.168.1.43:9350`, pasta's copy of the host address). Tor's running configuration: `SocksPolicy accept 192.168.1.43/32,reject *`. |
+| Listener and policy, bridge networking | `SocksPort 10.89.0.2:9350`, `SocksPolicy accept 10.89.0.2/32,reject *`. |
+| Host through the published port (`-p 127.0.0.1:...:9350`) | check.torproject.org reported `"IsTor":true` (pasta and bridge networking). The host's only listener for the port was `127.0.0.1`. |
+| Another container on the same Podman network | Its TCP connection reached Tor, which closed it before the SOCKS reply. Tor's log: "Denying socks connection from untrusted address 10.89.0.3." |
+| Another container, pasta networking, or on another network | Could not connect: refused, both to the host's addresses (`host.containers.internal`) and to the TorNet container's address. |
+| A LAN client | **Simulated**: a connection to the host's LAN address and the published port was refused, because the port is bound to `127.0.0.1` only. It came from the host itself, not from a second device; **not verified from a real second device**. |
+| Health check | `tornet status --quiet`: unhealthy (exit 1) during bootstrap, healthy at 100%. |
+| `podman stop` | The container exits 0 in under one second and Tor is shut down, also during bootstrap. |
+| No network (`--network none`) | `tornet: The container has no IPv4 network; cannot choose a SOCKS address.`, exit 2. |
+| Bridges inside the container | Refused: the image contains no Lyrebird (Debian trixie has no Lyrebird package). |
+
+**Where the policy address comes from.** Rootless Podman delivers
+connections from the published port with the container's own address as
+the source. For pasta this is documented: "Connections from loopback to
+loopback on the host will appear to come from the target namespace's
+public address within the guest" (pasta(1), passt 0^20261204, "Handling of
+local traffic in pasta"), and it was measured for both pasta and bridge
+networking. TorNet reads that address when the container starts
+(`tornet start --container`), never at build time.
+
+**Host address changes.**
+
+- **Simulated, not verified on a real host:** in a private network
+  namespace acting as the host, pasta was started while the host address
+  was `10.1.0.5`, which was then changed to `10.1.0.9`. The guest kept
+  `10.1.0.5`, and forwarded connections still came from `10.1.0.5`. So the
+  policy set at start stays valid while the container runs.
+- Starting the image with a different pasta address (`-a 10.77.0.5`)
+  produced `SocksPolicy accept 10.77.0.5/32,reject *` and worked from the
+  host. A restarted container read its address again.
+- Not verified: changing the address of a real host while the container
+  runs.
+
+Tor's own log inside the container (`~/.local/share/tornet/tor/notice.log`,
+mode 0600) records the address of refused clients, even with
+`SafeLogging 1`.

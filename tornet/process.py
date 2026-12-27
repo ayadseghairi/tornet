@@ -51,11 +51,27 @@ def matches(pid, expected_start, required_args=()):
     return True
 
 
+def state(pid):
+    """Process state letter (field 3 of /proc/PID/stat), or None."""
+    try:
+        with open(f"/proc/{pid}/stat", "r") as f:
+            data = f.read()
+        return data[data.rindex(")") + 2:].split()[0]
+    except (OSError, ValueError, IndexError):
+        return None
+
+
+def _gone(pid, expected_start):
+    # A zombie (Z) or dead (X) process has exited; it only waits to be reaped
+    # by its parent (TorNet itself in --foreground mode).
+    return start_time(pid) != expected_start or state(pid) in ("Z", "X")
+
+
 def wait_gone(pid, expected_start, timeout):
-    """Wait until the process is gone (or the PID was reused). Returns True if gone."""
+    """Wait until the process has exited (or the PID was reused). Returns True if gone."""
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
-        if start_time(pid) != expected_start:
+        if _gone(pid, expected_start):
             return True
         time.sleep(0.1)
-    return start_time(pid) != expected_start
+    return _gone(pid, expected_start)

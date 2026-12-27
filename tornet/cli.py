@@ -1,6 +1,7 @@
 """The tornet command."""
 
 import argparse
+import signal
 import sys
 
 from . import __version__, managed
@@ -52,6 +53,9 @@ def parser():
                    help="file (mode 0600) holding the proxy password; otherwise you are prompted")
     s.add_argument("--no-bridges", action="store_true",
                    help="connect to Tor directly even though bridges are configured")
+    s.add_argument("--container", action="store_true",
+                   help="inside a Podman container only: listen on the container's own address, "
+                        "accepting only that address (for a port published on the host's 127.0.0.1)")
 
     b = sub.add_parser("bridge", help="manage bridge lines (obfs4, snowflake, webtunnel, meek_lite)")
     bsub = b.add_subparsers(dest="bridge_command", metavar="ACTION")
@@ -110,11 +114,20 @@ def cmd_start(args, ui):
     if args.system:
         from .errors import Unsupported
         raise Unsupported(SYSTEM_REFUSED.format("start"))
+    # SIGTERM (for example 'podman stop', where TorNet is PID 1 and an
+    # unhandled SIGTERM is ignored) is treated like Ctrl+C during start, so
+    # the Tor being started is shut down and its state removed.
+    signal.signal(signal.SIGTERM, _sigterm_as_interrupt)
     from .api import build_options
     opts = build_options(args.socks_port, args.timeout, args.foreground, args.tor_binary,
                          proxy=args.proxy, proxy_password_file=args.proxy_password_file,
                          no_bridges=args.no_bridges)
     ui.secrets += opts.secrets
+    if args.container:
+        from . import container
+        container.apply(opts)
+        ui.say(f"Container mode: Tor listens on port {opts.socks_port} of the container's own address "
+               "and accepts only that address. Publish the port on the host's 127.0.0.1 only.")
     if opts.transports:
         ui.say(f"Using bridges ({', '.join(opts.transports)}) with Lyrebird {opts.pt_version or ''}. "
                "Tor will not connect without them.".replace("  ", " "))
@@ -122,11 +135,20 @@ def cmd_start(args, ui):
         ui.say(f"Using {opts.proxy_summary}. The proxy operator can see your IP address and that "
                "you use Tor; the connection to the proxy is not encrypted.")
     state, proc = managed.start(opts, report=ui.say)
-    ui.say(f"CONNECTED. SOCKS proxy: socks5h://{state.socks_host}:{state.socks_port} "
-           "(only programs set to use it, with remote DNS, go through Tor).")
+    if args.container:
+        ui.say(f"CONNECTED. SOCKS port {state.socks_port} in the container; on the host use "
+               "socks5h://127.0.0.1:<published port> (only programs set to use it, with remote "
+               "DNS, go through Tor).")
+    else:
+        ui.say(f"CONNECTED. SOCKS proxy: socks5h://{state.socks_host}:{state.socks_port} "
+               "(only programs set to use it, with remote DNS, go through Tor).")
     if args.foreground:
         return 0 if managed.run_foreground(state, proc, report=ui.say) in (0, None) else 1
     return 0
+
+
+def _sigterm_as_interrupt(sig, frame):
+    raise KeyboardInterrupt
 
 
 def cmd_stop(args, ui):
