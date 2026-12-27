@@ -45,7 +45,8 @@ def test_environment_cannot_change_route(monkeypatch, env):
 
 
 def test_no_plain_socks5_left_in_code_or_docs():
-    for rel in ["tornet/tornet.py", "README.md", "index.html"]:
+    # The imported module (repo or installed copy) plus the docs.
+    for rel in [tn.__file__, "README.md", "index.html"]:
         with open(os.path.join(ROOT, rel), encoding="utf-8") as f:
             text = f.read()
         assert "socks5://" not in text, rel

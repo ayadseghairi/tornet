@@ -13,13 +13,13 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 def test_google_check_removed():
     assert not hasattr(tn, "check_internet_connection")
-    with open(os.path.join(ROOT, "tornet", "tornet.py"), encoding="utf-8") as f:
+    with open(tn.__file__, encoding="utf-8") as f:
         assert "google" not in f.read().lower()
 
 
 def test_no_module_level_requests_calls():
     """All HTTP goes through tor_session(); no bare requests.get/post/etc."""
-    with open(os.path.join(ROOT, "tornet", "tornet.py"), encoding="utf-8") as f:
+    with open(tn.__file__, encoding="utf-8") as f:
         tree = ast.parse(f.read())
     for node in ast.walk(tree):
         if (isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name)

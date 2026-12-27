@@ -49,7 +49,7 @@ def flat(calls):
 
 
 def test_source_has_no_pkill_or_service_stop():
-    with open(os.path.join(ROOT, "tornet", "tornet.py"), encoding="utf-8") as f:
+    with open(tn.__file__, encoding="utf-8") as f:
         src = f.read()
     assert "pkill" not in src
     assert 'service_action("stop")' not in src

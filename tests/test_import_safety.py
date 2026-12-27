@@ -11,7 +11,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def test_old_sample_script_is_gone():
-    assert not os.path.exists(os.path.join(ROOT, "tornet", "test_sample.py"))
+    import tornet
+    pkg_dir = os.path.dirname(os.path.abspath(tornet.__file__))
+    assert not os.path.exists(os.path.join(pkg_dir, "test_sample.py"))
 
 
 def test_import_runs_no_commands_and_no_network(monkeypatch):
