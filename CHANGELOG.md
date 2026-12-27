@@ -73,6 +73,9 @@ processes you did not ask TorNet to touch. Do not use 2.2.1 or earlier.
   printing "Tor service started". `initialize_environment()` returns
   whether the start command succeeded. The start message no longer says
   the proxy is "for anonymity".
+- Removed `tornet/utils.py`, an unused helper that installed pip,
+  requests and tor with sudo (including `sudo pip install --upgrade pip`
+  into the system Python) when run directly. Nothing imported it.
 - `--stop` no longer crashes if a loop exits and removes its PID file while
   `--stop` is running.
 - Removed `tornet/test_sample.py`: it was a script that, if collected by
@@ -96,9 +99,6 @@ processes you did not ask TorNet to touch. Do not use 2.2.1 or earlier.
 - On Python 3.6, starting a rotation run fails with a `TypeError`
   (`subprocess.run(capture_output=...)` needs Python 3.7), as in 2.2.1.
   `python_requires` still says `>=3.6`.
-- The package still ships `tornet/utils.py`, an unused helper that would
-  install pip, requests and tor with sudo if run directly. Nothing imports
-  it.
 - Only traffic from applications configured to use the SOCKS port
   (`127.0.0.1:9050`) goes through Tor. Everything else connects directly.
   TorNet does not make you anonymous, and changing exit IPs does not by

@@ -38,3 +38,12 @@ def test_import_in_fresh_interpreter_prints_nothing():
     )
     assert result.returncode == 0, result.stderr
     assert result.stdout == ""
+
+
+def test_unused_installer_helper_is_gone():
+    """tornet/utils.py (installed pip/requests/tor with sudo) was removed."""
+    import importlib.util
+    import tornet
+    pkg_dir = os.path.dirname(os.path.abspath(tornet.__file__))
+    assert not os.path.exists(os.path.join(pkg_dir, "utils.py"))
+    assert importlib.util.find_spec("tornet.utils") is None
