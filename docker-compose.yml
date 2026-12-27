@@ -1,11 +1,17 @@
+# TorNet 2.2.2 container: UNSUPPORTED, plain Tor SOCKS proxy, no IP rotation.
 services:
   tornet:
     build:
       context: .
       dockerfile: Dockerfile
+      args:
+        SOCKS_ALLOW_SUBNET: ${TORNET_SUBNET:-10.203.57.0/24}
     container_name: tornet
     ports:
-      - "9050:9050"
+      # Host loopback only: never reachable from the LAN or the internet.
+      - "127.0.0.1:9050:9050"
+    networks:
+      - tornet_net
     restart: unless-stopped
     volumes:
       - tor-data:/var/lib/tor
@@ -14,6 +20,14 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
+
+networks:
+  tornet_net:
+    ipam:
+      config:
+        # Must match SOCKS_ALLOW_SUBNET above. Override both with
+        # TORNET_SUBNET=... if this range collides with one of yours.
+        - subnet: ${TORNET_SUBNET:-10.203.57.0/24}
 
 volumes:
   tor-data:

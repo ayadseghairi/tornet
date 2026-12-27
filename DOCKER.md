@@ -1,60 +1,55 @@
-# Docker Deployment Guide for Tornet
+# Docker (unsupported in 2.2.2)
 
-This guide will help you deploy the Tornet package using Docker and access the proxy from your local machine.
+**The container is not supported in TorNet 2.2.2.** It runs a plain Tor
+SOCKS proxy. **It does not rotate IP addresses**: the 2.x rotation loop
+needs a service manager (`systemctl` or `service`), which containers do
+not have. Container support is planned for TorNet 3.0.
 
-## Building and Running with Docker Compose
+## What the container does
 
-1. Build and start the container:
+- Runs `tor` as the unprivileged `debian-tor` user, in the foreground.
+- Publishes the SOCKS port on the host's loopback only:
+  `127.0.0.1:9050`. It is not reachable from your LAN or the internet.
+- Inside the container, Tor has to listen on all of the container's
+  interfaces, or the published port could not reach it. To keep that safe,
+  `SocksPolicy` accepts only `127.0.0.1` and the compose network subnet
+  (default `10.203.57.0/24`), and rejects everything else.
+
+Only traffic from applications you configure to use this SOCKS port goes
+through Tor. Everything else on your machine connects directly.
+
+Tested for 2.2.2 with Podman only: the image builds, Tor runs as
+`debian-tor`, and the policy accepts the subnet and refuses other
+networks. Reaching the port from the host through Docker's `127.0.0.1`
+publish has not been tested. If Docker's connections arrive from an address
+outside the subnet, Tor refuses them (it fails closed, not open).
+
+## Run
 
 ```bash
-docker-compose up -d
+docker compose up -d --build
+docker compose logs -f     # wait for "Bootstrapped 100% (done): Done"
 ```
 
-This will build the Docker image and start the container in detached mode.
-
-2. Check if the container is running:
+If `10.203.57.0/24` collides with one of your networks, pick another
+private subnet (a /16 or smaller) and pass it to both build and run:
 
 ```bash
-docker-compose ps
+TORNET_SUBNET=10.77.0.0/24 docker compose up -d --build
 ```
 
-## Using the Tornet Proxy
+## Use
 
-The Tor SOCKS proxy is now available at `127.0.0.1:4000`. You can configure your browser or applications to use this proxy:
+Configure applications to use SOCKS5 at `127.0.0.1:9050`, and let the proxy
+resolve hostnames (otherwise DNS lookups leak outside Tor):
 
-### Firefox Configuration:
-1. Go to `Preferences` > `General` > `Network Settings`
-2. Select `Manual proxy configuration`
-3. Enter `127.0.0.1` for `SOCKS Host` and `4000` for the `Port`
-4. Check the box `Proxy DNS when using SOCKS v5`
-5. Click `OK`
+- curl: `curl --socks5-hostname 127.0.0.1:9050 https://check.torproject.org/api/ip`
+- Firefox: Settings → Network Settings → Manual proxy, SOCKS Host `127.0.0.1`,
+  Port `9050`, SOCKS v5, and tick **Proxy DNS when using SOCKS v5**.
+  For browsing, Tor Browser is much safer than a proxied normal browser.
 
-### Other Applications:
-Configure your application to use a SOCKS5 proxy with:
-- Host: 127.0.0.1
-- Port: 4000
-
-## Viewing Logs
-
-To see the logs from the container:
+## Stop
 
 ```bash
-docker-compose logs -f
-```
-
-## Stopping the Service
-
-To stop the container:
-
-```bash
-docker-compose down
-```
-
-## Rebuilding After Changes
-
-If you make changes to the code and need to rebuild:
-
-```bash
-docker-compose build
-docker-compose up -d
+docker compose down
 ```
