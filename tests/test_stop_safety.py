@@ -170,3 +170,45 @@ def test_real_tornet_loop_is_stopped(runtime, tmp_path):
         if proc.poll() is None:
             proc.kill()
             proc.wait()
+
+
+# --- Races: a loop removes its own PID file while --stop is running -------
+
+def test_pidfile_removed_after_listing(runtime, no_commands, monkeypatch):
+    """The file is listed, then deleted before --stop looks at it."""
+    runtime.mkdir(mode=0o700)
+    real_listdir = os.listdir
+    monkeypatch.setattr(tn.os, "listdir",
+                        lambda d: real_listdir(d) + ["loop-424242.pid"])
+    tn.stop_services()  # must not raise FileNotFoundError
+    assert not [c for c in no_commands if c[0] == "kill"]
+
+
+def test_pidfile_removed_before_reading(runtime, no_commands, monkeypatch):
+    """The file passes lstat, then is deleted before it is opened."""
+    path = write_fake_pidfile(runtime, 424242, 1)
+
+    def vanishing_open(p, *args, **kwargs):
+        if os.fspath(p) == str(path):
+            os.unlink(path)
+            raise FileNotFoundError(2, "No such file or directory", str(p))
+        return open(p, *args, **kwargs)
+
+    monkeypatch.setattr(tn, "open", vanishing_open, raising=False)
+    tn.stop_services()  # must not raise FileNotFoundError
+    assert not [c for c in no_commands if c[0] == "kill"]
+
+
+def test_stale_pidfile_removed_concurrently(runtime, no_commands, monkeypatch):
+    """A stale file is deleted by someone else just before --stop deletes it."""
+    path = write_fake_pidfile(runtime, 2 ** 23, 1)
+    real_unlink = os.unlink
+
+    def racing_unlink(p, *args, **kwargs):
+        if os.fspath(p) == str(path) and os.path.exists(path):
+            real_unlink(p)  # the other party wins the race
+        return real_unlink(p, *args, **kwargs)
+
+    monkeypatch.setattr(tn.os, "unlink", racing_unlink)
+    tn.stop_services()  # must not raise FileNotFoundError
+    assert not path.exists()

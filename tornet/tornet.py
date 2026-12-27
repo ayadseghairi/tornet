@@ -426,6 +426,13 @@ def remove_pidfile():
         _own_pidfile = None
 
 
+def _unlink_if_present(path):
+    try:
+        os.unlink(path)
+    except FileNotFoundError:
+        pass
+
+
 def stop_services():
     """Stop TorNet rotation loops started by this user.
 
@@ -441,15 +448,19 @@ def stop_services():
         if not (name.startswith(PIDFILE_PREFIX) and name.endswith(PIDFILE_SUFFIX)):
             continue
         path = os.path.join(directory, name)
-        if not stat.S_ISREG(os.lstat(path).st_mode):
-            continue
+        # A loop removes its own PID file when it exits, so the file can
+        # disappear at any point below: treat that as "already stopped".
         try:
+            if not stat.S_ISREG(os.lstat(path).st_mode):
+                continue
             with open(path, "r") as f:
                 pid_text, start_text = f.read().split()
             pid, start = int(pid_text), int(start_text)
+        except FileNotFoundError:
+            continue
         except (OSError, ValueError):
             warning(f"Removing unreadable PID file {name}.")
-            os.unlink(path)
+            _unlink_if_present(path)
             continue
         if pid == os.getpid():
             continue
@@ -463,7 +474,7 @@ def stop_services():
                 pass
         # Gone, or the PID now belongs to a different process: never signal it.
         log(f"Removing stale PID file for process {pid} (not signalled).")
-        os.unlink(path)
+        _unlink_if_present(path)
     log(f"Stopped {stopped} {TOOL_NAME} rotation loop(s).")
     log("Tor itself was not stopped. To stop the system Tor service, run: "
         "sudo systemctl stop tor")
