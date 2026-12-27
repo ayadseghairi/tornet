@@ -279,6 +279,10 @@ def get_current_ip():
     """
     return get_ip_via_tor()
 
+
+# Documented name used in the README and on the website since 2.x.
+ma_ip = get_current_ip
+
 def change_ip():
     """Change IP by reloading Tor service"""
     service_action("reload")
