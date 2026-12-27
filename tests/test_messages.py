@@ -29,3 +29,12 @@ def test_successful_start_is_reported(monkeypatch, capsys):
 def test_no_anonymity_claims_in_code():
     with open(tn.__file__, encoding="utf-8") as f:
         assert "anonym" not in f.read().lower()
+
+
+def test_no_anonymity_claims_in_docs():
+    import os
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    with open(os.path.join(root, "index.html"), encoding="utf-8") as f:
+        text = f.read().lower()
+    assert "anonymized" not in text
+    assert "anonymous api" not in text
