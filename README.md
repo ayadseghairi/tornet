@@ -28,8 +28,8 @@ Each feature is marked by what was actually tested.
 | Fail closed: NOT CONNECTED and Tor stopped when bootstrap does not reach 100% | works (tested with no network) |
 | Separate commands find the running Tor safely; stale state is removed without signalling anything | works (tested) |
 | 2.x API and options (`ma_ip`, `change_ip`, `--ip`, `--interval`, ...) | works through the new managed mode, deprecated (tested) |
-| System mode (use an already-running system Tor) | planned |
-| `tornet diagnose` | planned |
+| System mode: `status --system`, `identity new --system` (read-only; never starts, stops or reconfigures system Tor) | works (tested against a Tor with the system layout: control socket and group-readable cookie). The real Fedora/Debian service is **not verified** (it needs your user in the `toranon`/`debian-tor` group) |
+| `tornet diagnose` (local checks; `--network` asks check.torproject.org through Tor only) | works (tested) |
 | Upstream proxies (SOCKS5, HTTP CONNECT, with optional password) | planned |
 | Bridges: obfs4, Snowflake, WebTunnel, meek_lite (with Lyrebird) | planned |
 | Podman container | planned |
@@ -57,7 +57,25 @@ tornet ip                 # ask check.torproject.org, through Tor, which exit IP
 tornet identity new       # SIGNAL NEWNYM: new connections use new circuits
 tornet rotate --interval 60 --count 10   # a new identity every 60 s, 10 times
 tornet stop               # stop TorNet's own Tor
+tornet diagnose           # local checks, safe to paste into a bug report
 ```
+
+### System Tor
+
+If your distribution's Tor service is already running, TorNet can report
+its status and request a new identity. It never starts, stops, reloads or
+reconfigures it.
+
+```bash
+tornet status --system            # uses /run/tor/control by default
+tornet identity new --system
+```
+
+Your user must be allowed to read Tor's control socket and cookie. On
+Fedora that is the `toranon` group, on Debian `debian-tor`; `tornet
+diagnose` tells you which. An administrator can add you with
+`sudo usermod -aG toranon $USER` (log out and in afterwards). TorNet never
+runs this itself.
 
 TorNet's Tor listens on `127.0.0.1:9350` by default (never 9050, so it
 does not collide with a system Tor). Change it with `--socks-port` or the

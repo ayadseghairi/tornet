@@ -44,15 +44,22 @@ def parser():
     s.add_argument("--timeout", type=int, help="seconds to wait for bootstrap 100%% (default 180)")
     s.add_argument("--tor", dest="tor_binary", help="path to the tor program")
     s.add_argument("--foreground", action="store_true", help="stay attached; stop Tor on Ctrl+C")
+    s.add_argument("--system", action="store_true", help=argparse.SUPPRESS)
 
-    sub.add_parser("stop", help="stop TorNet's own Tor")
+    sp = sub.add_parser("stop", help="stop TorNet's own Tor")
+    sp.add_argument("--system", action="store_true", help=argparse.SUPPRESS)
 
-    st = sub.add_parser("status", help="show whether TorNet's Tor is connected")
+    st = sub.add_parser("status", help="show whether TorNet's Tor (or the system Tor) is connected")
     st.add_argument("--quiet", "-q", action="store_true", help="no output; exit code only")
+    _system_args(st)
 
     i = sub.add_parser("identity", help="new Tor identity")
     isub = i.add_subparsers(dest="identity_command", metavar="ACTION")
-    isub.add_parser("new", help="send NEWNYM: new connections use new circuits")
+    _system_args(isub.add_parser("new", help="send NEWNYM: new connections use new circuits"))
+
+    d = sub.add_parser("diagnose", help="local checks; safe to paste into a bug report")
+    d.add_argument("--network", action="store_true",
+                   help="also ask check.torproject.org through TorNet's Tor (never directly)")
 
     sub.add_parser("ip", help="ask check.torproject.org, through Tor, which exit IP it sees")
 
@@ -60,6 +67,13 @@ def parser():
     r.add_argument("--interval", default="60", help="seconds, or a range such as 60-120")
     r.add_argument("--count", type=int, default=0, help="number of times (0 = until stopped)")
     return p
+
+
+def _system_args(p):
+    p.add_argument("--system", action="store_true",
+                   help="use the already-running system Tor (read-only; never reconfigured)")
+    p.add_argument("--control-socket", help="system Tor control socket (default /run/tor/control)")
+    p.add_argument("--control-port", type=int, help="system Tor control port on 127.0.0.1")
 
 
 def legacy_parser():
@@ -72,7 +86,14 @@ def legacy_parser():
     return p
 
 
+SYSTEM_REFUSED = ("TorNet never starts, stops or reconfigures the system Tor service. "
+                  "Manage it with your system's tools (for example: sudo systemctl {} tor).")
+
+
 def cmd_start(args, ui):
+    if args.system:
+        from .errors import Unsupported
+        raise Unsupported(SYSTEM_REFUSED.format("start"))
     from .api import build_options
     opts = build_options(args.socks_port, args.timeout, args.foreground, args.tor_binary)
     state, proc = managed.start(opts, report=ui.say)
@@ -84,6 +105,9 @@ def cmd_start(args, ui):
 
 
 def cmd_stop(args, ui):
+    if args.system:
+        from .errors import Unsupported
+        raise Unsupported(SYSTEM_REFUSED.format("stop"))
     state = managed.stop(report=ui.say)
     ui.say(f"Stopped TorNet's Tor (PID {state.pid}).")
     return 0
@@ -92,6 +116,16 @@ def cmd_stop(args, ui):
 def cmd_status(args, ui):
     if args.quiet:
         ui.quiet = True
+    if args.system or args.control_socket or args.control_port:
+        from . import system
+        st = system.status(args.control_socket, args.control_port)
+        bs = st.bootstrap
+        socks = ", ".join(st.listeners) or "none"
+        if st.connected:
+            ui.say(f"System Tor {st.version} at {st.where}: CONNECTED (bootstrap 100%). SOCKS: {socks}")
+            return 0
+        ui.say(f"System Tor {st.version} at {st.where}: NOT CONNECTED, bootstrap {bs.progress}% ({bs.tag}): {bs.summary}")
+        return 9
     st = managed.status()
     if st.note:
         ui.say(st.note)
@@ -117,6 +151,12 @@ def cmd_identity(args, ui):
     if args.identity_command != "new":
         ui.error("usage: tornet identity new")
         return 2
+    if args.system or args.control_socket or args.control_port:
+        from . import system
+        where = system.new_identity(args.control_socket, args.control_port)
+        ui.say(f"System Tor at {where} accepted NEWNYM: new connections will use new circuits. "
+               "The exit IP may stay the same, and Tor may delay the request.")
+        return 0
     managed.new_identity()
     ui.say("Tor accepted NEWNYM: new connections will use new circuits. "
            "The exit IP may stay the same, and Tor may delay the request.")
@@ -159,6 +199,13 @@ def cmd_rotate(args, ui):
     return 0
 
 
+def cmd_diagnose(args, ui):
+    from . import diagnose
+    checks = diagnose.run(network=args.network)
+    ui.say(diagnose.render(checks))
+    return 1 if any(c.level == diagnose.FAIL for c in checks) else 0
+
+
 def run_legacy(argv, ui):
     from . import legacy
     args = legacy_parser().parse_args(argv)
@@ -195,7 +242,8 @@ def main(argv=None):
             return run_legacy(argv, ui)
         args = parser().parse_args(argv)
         handlers = {"start": cmd_start, "stop": cmd_stop, "status": cmd_status,
-                    "identity": cmd_identity, "ip": cmd_ip, "rotate": cmd_rotate}
+                    "identity": cmd_identity, "ip": cmd_ip, "rotate": cmd_rotate,
+                    "diagnose": cmd_diagnose}
         if args.command is None:
             parser().print_help()
             return 2

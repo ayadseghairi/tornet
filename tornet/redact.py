@@ -25,7 +25,9 @@ def _keep_ip(text):
         ip = ipaddress.ip_address(text)
     except ValueError:
         return False
-    return ip.is_loopback or ip.is_unspecified
+    # 0.0.0.0/8 is "this network", never a real host; keeping it also keeps
+    # Tor version strings such as 0.4.9.18 readable.
+    return ip.is_loopback or ip.is_unspecified or (ip.version == 4 and ip.packed[0] == 0)
 
 
 def redact(text, secrets=()):
