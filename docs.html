@@ -94,7 +94,8 @@ sudo dnf install tor
 <span class="c"># Arch Linux</span>
 sudo pacman -S tor
 
-pipx install python-tornet</code></pre>
+pipx install python-tornet==3.0.0rc1</code></pre>
+    <p>3.0.0rc1 is a release candidate for testing. The stable version is 2.2.2 (<code>pipx install python-tornet</code>), which works differently: see its <a href="https://github.com/ayadseghairi/tornet/blob/v2.2.2/README.md">README</a>. This page describes 3.0.0rc1.</p>
     <p>TorNet starts its own Tor process. You do not need to enable the system Tor service. To check your setup, run <code>tornet diagnose</code>.</p>
 
     <h2 id="commands">Commands</h2>

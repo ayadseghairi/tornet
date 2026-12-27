@@ -67,7 +67,7 @@ a { color: inherit; }
     radial-gradient(40vmax 30vmax at 10% 100%, rgba(43, 20, 88, .8), transparent 70%);
   overflow: hidden;
 }
-.hero-copy { position: relative; z-index: 2; max-width: 62rem; }
+.hero-copy { position: relative; z-index: 2; max-width: 62rem; min-width: 0; }
 h1 { margin: 0 0 1.75rem; font-weight: 900; letter-spacing: -.045em; }
 .peel { position: relative; display: inline-block; font-size: clamp(3.6rem, 12.5vw, 10.5rem); line-height: .86; }
 .peel .skin { position: absolute; inset: 0; color: transparent; -webkit-text-stroke: 1.5px var(--l2); pointer-events: none; will-change: transform; }
@@ -81,7 +81,7 @@ h1 { margin: 0 0 1.75rem; font-weight: 900; letter-spacing: -.045em; }
   background: rgba(18, 8, 42, .85); border: 1px solid var(--plum); border-radius: 10px;
   padding: .35rem .35rem .35rem 1rem; max-width: 100%;
 }
-.cmd code { font: 500 1rem/1.4 var(--mono); color: var(--ink); white-space: pre; overflow-x: auto; }
+.cmd code { font: 500 1rem/1.4 var(--mono); color: var(--ink); white-space: pre; overflow-x: auto; min-width: 0; }
 .cmd code::before { content: "$ "; color: var(--mute); }
 .cmd code.multi::before { content: none; }
 .copy {
@@ -289,9 +289,10 @@ footer nav { display: flex; gap: 1.25rem; flex-wrap: wrap; }
     </h1>
     <p class="lede">TorNet starts its own Tor on Linux, waits until it is really connected, and never falls back to a direct connection.</p>
     <div class="actions">
-      <div class="cmd"><code>pipx install python-tornet</code><button class="copy" type="button" data-copy="pipx install python-tornet" aria-label="Copy the install command">Copy</button></div>
+      <div class="cmd"><code>pipx install python-tornet==3.0.0rc1</code><button class="copy" type="button" data-copy="pipx install python-tornet==3.0.0rc1" aria-label="Copy the install command">Copy</button></div>
       <a class="cta" href="#start">Try it in 60 seconds</a>
     </div>
+    <p class="fine">3.0.0rc1 is a release candidate for testing. The stable version is 2.2.2 (<code>pipx install python-tornet</code>), which works differently.</p>
   </div>
   <div class="onion-wrap" aria-hidden="true"><svg id="onion" class="onion" viewBox="-300 -300 600 600"></svg></div>
 </section>
@@ -359,9 +360,9 @@ tornet: Removed stale TorNet state (the recorded Tor process is gone); nothing w
     <ol class="steps">
       <li>
         <h3>Install</h3>
-        <p>Tor from your distribution (Debian and Ubuntu shown), then TorNet.</p>
+        <p>Tor from your distribution (Debian and Ubuntu shown), then TorNet 3.0.0rc1, a release candidate. The stable version is 2.2.2.</p>
         <div class="cmd"><code class="multi">sudo apt install tor
-pipx install python-tornet</code><button class="copy" type="button" data-copy="sudo apt install tor&#10;pipx install python-tornet" aria-label="Copy the install commands">Copy</button></div>
+pipx install python-tornet==3.0.0rc1</code><button class="copy" type="button" data-copy="sudo apt install tor&#10;pipx install python-tornet==3.0.0rc1" aria-label="Copy the install commands">Copy</button></div>
       </li>
       <li>
         <h3>Start</h3>
