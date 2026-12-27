@@ -49,7 +49,10 @@ def test_no_plain_socks5_left_in_code_or_docs():
     for rel in [tn.__file__, "README.md", "index.html"]:
         with open(os.path.join(ROOT, rel), encoding="utf-8") as f:
             text = f.read()
-        assert "socks5://" not in text, rel
+        # Client examples must use socks5h:// (DNS through Tor). The only
+        # allowed socks5:// is the 3.0 upstream-proxy option, which takes an
+        # IP address for Tor itself, not a client proxy URL.
+        assert "socks5://" not in text.replace("tornet start --proxy socks5://", ""), rel
         assert "--socks5 " not in text, rel
 
 
