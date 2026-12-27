@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TorNet docs</title>
+<meta name="description" content="How to install and use TorNet 3.0: commands, bridges, upstream proxies, the Python API, rootless Podman, and the limits.">
+<meta name="author" content="Ayad Seghiri">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#070410">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<style>
+:root {
+  --void: #070410; --deep: #12082a; --plum: #2b1458; --l1: #d4c2ff; --l2: #9b6bff; --l3: #6233d6;
+  --green: #4dffa0; --ink: #efe9ff; --mute: #a99cc9;
+  --sans: "Inter", "Helvetica Neue", "Segoe UI Variable Display", "Segoe UI", "Noto Sans", Roboto, system-ui, sans-serif;
+  --mono: ui-monospace, "Cascadia Mono", "JetBrains Mono", "DejaVu Sans Mono", Menlo, Consolas, monospace;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--void); color: var(--ink); font: 400 1.0625rem/1.65 var(--sans); -webkit-font-smoothing: antialiased; }
+a { color: var(--l1); text-underline-offset: .2em; }
+a:hover { color: var(--green); }
+:focus-visible { outline: 3px solid var(--green); outline-offset: 3px; border-radius: 4px; }
+.skip { position: absolute; left: 1rem; top: -4rem; background: var(--green); color: var(--void); padding: .6rem 1rem; border-radius: 6px; font-weight: 700; }
+.skip:focus { top: 1rem; }
+header { display: flex; justify-content: space-between; align-items: center; padding: 1rem clamp(1rem, 4vw, 3rem); border-bottom: 1px solid var(--plum); }
+.mark { display: flex; align-items: center; gap: .55rem; font-weight: 800; font-size: 1.15rem; letter-spacing: -.02em; text-decoration: none; color: var(--ink); }
+.mark svg { width: 1.5rem; height: 1.5rem; }
+header nav { display: flex; gap: 1.5rem; font-size: .95rem; }
+header nav a { color: var(--mute); text-decoration: none; }
+.layout { display: grid; grid-template-columns: 14rem minmax(0, 44rem); gap: clamp(2rem, 5vw, 5rem); padding: 3rem clamp(1.25rem, 5vw, 4rem) 5rem; max-width: 76rem; margin: 0 auto; }
+.toc { position: sticky; top: 2rem; align-self: start; }
+.toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: .45rem; font-size: .95rem; }
+.toc a { color: var(--mute); text-decoration: none; }
+.toc a:hover { color: var(--ink); }
+@media (max-width: 820px) { .layout { grid-template-columns: minmax(0, 1fr); } .toc { position: static; } .toc ol { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; } }
+h1 { font-size: clamp(2.6rem, 6vw, 4.2rem); line-height: .95; letter-spacing: -.045em; font-weight: 900; margin: 0 0 1rem; }
+.intro { color: var(--mute); font-size: 1.15rem; margin: 0 0 3rem; }
+h2 { font-size: clamp(1.6rem, 3vw, 2.2rem); letter-spacing: -.03em; font-weight: 900; margin: 3.5rem 0 1rem; padding-top: 1rem; border-top: 1px solid var(--plum); }
+h3 { font-size: 1.15rem; margin: 2rem 0 .5rem; }
+p, li { color: #d9d0f0; }
+code { font: .92em var(--mono); color: var(--l1); }
+pre { background: var(--deep); border: 1px solid var(--plum); border-radius: 10px; padding: 1rem 1.1rem; overflow-x: auto; font: .9rem/1.6 var(--mono); color: var(--ink); }
+pre code { color: inherit; font-size: inherit; }
+pre .c { color: var(--mute); }
+table { width: 100%; border-collapse: collapse; font-size: .95rem; margin: 1rem 0; }
+th, td { text-align: left; vertical-align: top; padding: .6rem .7rem .6rem 0; border-bottom: 1px solid var(--plum); }
+th { color: var(--mute); font-weight: 600; }
+td:first-child { white-space: nowrap; }
+td:first-child code { color: var(--green); }
+@media (max-width: 560px) { td:first-child { white-space: normal; } }
+.note { border-left: 3px solid var(--l2); padding: .2rem 0 .2rem 1rem; margin: 1.5rem 0; }
+.note p { margin: .3rem 0; }
+footer { border-top: 1px solid var(--plum); padding: 2rem clamp(1.25rem, 5vw, 4rem) 2.5rem; color: var(--mute); font-size: .92rem; }
+footer p { margin: 0; max-width: 44rem; color: var(--mute); }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header>
+  <a class="mark" href="index.html">
+    <svg viewBox="-30 -34 60 66" aria-hidden="true"><path d="M0,-30 C10,-14 26,-6 26,10 C26,24 14,30 0,30 C-14,30 -26,24 -26,10 C-26,-6 -10,-14 0,-30Z" fill="none" stroke="#9b6bff" stroke-width="4"/><path d="M0,-14 C6,-5 14,0 14,10 C14,18 7,21 0,21 C-7,21 -14,18 -14,10 C-14,0 -6,-5 0,-14Z" fill="none" stroke="#d4c2ff" stroke-width="4"/><circle cy="11" r="5" fill="#4dffa0"/></svg>
+    tornet
+  </a>
+  <nav aria-label="Main"><a href="index.html">Home</a><a href="https://github.com/ayadseghairi/tornet">GitHub</a></nav>
+</header>
+
+<div class="layout">
+  <nav class="toc" aria-label="On this page">
+    <ol>
+      <li><a href="#install">Install</a></li>
+      <li><a href="#commands">Commands</a></li>
+      <li><a href="#socks">Use the SOCKS port</a></li>
+      <li><a href="#system">System Tor</a></li>
+      <li><a href="#bridges">Bridges</a></li>
+      <li><a href="#proxy">Upstream proxy</a></li>
+      <li><a href="#python">Python API</a></li>
+      <li><a href="#podman">Podman</a></li>
+      <li><a href="#limits">Limits</a></li>
+    </ol>
+  </nav>
+
+  <main id="main">
+    <h1>TorNet docs</h1>
+    <p class="intro">TorNet 3.0 for Linux. For every option, its source in the Tor documentation, and what was tested, see the <a href="https://github.com/ayadseghairi/tornet/tree/main/docs">docs folder on GitHub</a>.</p>
+
+    <h2 id="install">Install</h2>
+    <p>TorNet needs Linux, Python 3.11 or newer, and the <code>tor</code> program from your distribution. TorNet never installs anything itself.</p>
+<pre><code><span class="c"># Debian and Ubuntu</span>
+sudo apt install tor
+<span class="c"># Fedora</span>
+sudo dnf install tor
+<span class="c"># Arch Linux</span>
+sudo pacman -S tor
+
+pipx install python-tornet</code></pre>
+    <p>TorNet starts its own Tor process. You do not need to enable the system Tor service. To check your setup, run <code>tornet diagnose</code>.</p>
+
+    <h2 id="commands">Commands</h2>
+    <table>
+      <thead><tr><th scope="col">Command</th><th scope="col">What it does</th></tr></thead>
+      <tbody>
+        <tr><td><code>tornet start</code></td><td>Starts TorNet's own Tor on <code>127.0.0.1:9350</code> and waits for bootstrap 100%. If Tor cannot connect, TorNet stops it and exits with code 9.</td></tr>
+        <tr><td><code>tornet status</code></td><td>CONNECTED only at bootstrap 100% (exit 0); otherwise NOT CONNECTED (9) or NOT RUNNING (7).</td></tr>
+        <tr><td><code>tornet ip</code></td><td>Asks check.torproject.org through Tor and prints the exit IP only if it is confirmed as a Tor exit.</td></tr>
+        <tr><td><code>tornet identity new</code></td><td>Sends Tor's NEWNYM signal: new connections use new circuits. The exit IP may stay the same.</td></tr>
+        <tr><td><code>tornet stop</code></td><td>Stops TorNet's own Tor. Never the system Tor service.</td></tr>
+        <tr><td><code>tornet diagnose</code></td><td>Local checks only, with output that is safe to paste into a bug report. <code>--network</code> also asks check.torproject.org through Tor.</td></tr>
+        <tr><td><code>tornet bridge add | list | remove | clear</code></td><td>Manages bridge lines, read from standard input or a file and shown masked.</td></tr>
+      </tbody>
+    </table>
+    <p>Use <code>--socks-port</code> to choose another port. TorNet never uses 9050, so it does not collide with a system Tor. If the port is taken, <code>start</code> says so and stops.</p>
+
+    <h2 id="socks">Use the SOCKS port</h2>
+<pre><code>curl --socks5-hostname 127.0.0.1:9350 https://check.torproject.org/api/ip</code></pre>
+    <p>Only programs configured to use this port, with DNS resolved by Tor (<code>socks5h</code>, or <code>--socks5-hostname</code> in curl), go through Tor. Everything else on your machine connects directly as before. For browsing, use Tor Browser.</p>
+
+    <h2 id="system">System Tor</h2>
+    <p><code>tornet status --system</code> and <code>tornet identity new --system</code> use a system Tor that is already running, read-only, through its control socket. TorNet never starts, stops or reconfigures the system Tor. Your user needs access to the socket and its cookie, usually through the <code>debian-tor</code> or <code>toranon</code> group.</p>
+
+    <h2 id="bridges">Bridges</h2>
+    <p>Bridges may help where Tor is blocked. They are not guaranteed to work, and a censor may still detect or block them.</p>
+<pre><code>tornet bridge add --file my-bridges.txt   <span class="c"># or paste lines on standard input</span>
+tornet bridge list                        <span class="c"># shown masked</span>
+tornet start                              <span class="c"># never connects without the bridges</span>
+tornet start --no-bridges                 <span class="c"># connect directly instead</span></code></pre>
+    <ul>
+      <li>Supported: obfs4 and meek_lite, also through an upstream proxy; Snowflake without a proxy. WebTunnel and every untested combination are refused.</li>
+      <li>Bridges need Lyrebird, which you install yourself. Set its path with <code>pt_binary</code> in <code>~/.config/tornet/config.json</code> if it is not on your PATH. TorNet asks Lyrebird which transports it supports and refuses to start if one is missing.</li>
+      <li>Bridge lines are never read from the command line, are stored in a file only you can read, and are removed from TorNet's messages. With bridges, Tor logs errors only.</li>
+    </ul>
+    <div class="note">
+      <p>Without a proxy, meek_lite and Snowflake look up host names with your normal DNS resolver and connect directly to their servers before Tor is connected. obfs4 connects only to the bridge.</p>
+    </div>
+
+    <h2 id="proxy">Upstream proxy</h2>
+<pre><code>tornet start --proxy socks5://127.0.0.1:1080
+tornet start --proxy http://alice@127.0.0.1:8080          <span class="c"># prompts for the password</span>
+tornet start --proxy socks5://alice@127.0.0.1:1080 --proxy-password-file ~/.config/tornet/proxy-pw</code></pre>
+    <ul>
+      <li>SOCKS5 or HTTP CONNECT, with an optional user name and password. The password is never accepted on the command line; it comes from a prompt or a file only you can read.</li>
+      <li>If the proxy is down or refuses, Tor does not connect without it: <code>start</code> reports NOT CONNECTED.</li>
+      <li>SOCKS5 and HTTP CONNECT are not encrypted. The proxy operator sees your IP address and that you use Tor. A remote plain proxy does not hide Tor from network inspection; a local encrypted tunnel such as <code>ssh -D</code> does better.</li>
+    </ul>
+
+    <h2 id="python">Python API</h2>
+<pre><code>import tornet
+
+tornet.start()                      <span class="c"># waits for bootstrap 100%, raises on failure</span>
+with tornet.session() as s:         <span class="c"># requests session through Tor, socks5h only</span>
+    print(s.get("https://check.torproject.org/api/ip").json())
+tornet.new_identity()
+tornet.stop()</code></pre>
+    <p>The 2.x functions (<code>ma_ip</code>, <code>change_ip</code>, <code>initialize_environment</code>, <code>change_ip_repeatedly</code>) still work, on TorNet's own Tor, with a deprecation warning. They will be removed no earlier than TorNet 4.0.</p>
+
+    <h2 id="podman">Rootless Podman</h2>
+<pre><code>git clone https://github.com/ayadseghairi/tornet.git
+cd tornet
+podman build --format docker -t tornet .
+podman run -d --name tornet -p 127.0.0.1:9350:9350 tornet
+podman healthcheck run tornet     <span class="c"># exit 0 only at bootstrap 100%</span></code></pre>
+    <p>Publish the port on <code>127.0.0.1</code> only. Inside the container, Tor accepts connections only from the container's own address, read when the container starts, so other containers cannot use it. The image has no Lyrebird, so bridges are refused in the container.</p>
+
+    <h2 id="limits">Limits</h2>
+    <ul>
+      <li>Linux only.</li>
+      <li>TorNet does not make you anonymous. Logins, cookies and browser fingerprints still identify you.</li>
+      <li>A new identity does not guarantee a different exit IP.</li>
+      <li>Bridges and proxies may not get past a block, and their use can be detected. In testing, obfs4 with the built-in bridges did not always connect within five minutes; TorNet then stopped Tor and said so.</li>
+      <li>The <a href="https://github.com/ayadseghairi/tornet/blob/main/docs/threat-model.md">threat model</a> lists what TorNet protects against and what it does not.</li>
+    </ul>
+  </main>
+</div>
+
+<footer>
+  <p>TorNet is made by Ayad Seghiri and released under the MIT License. Not affiliated with or endorsed by the Tor Project. Tor is a trademark of The Tor Project.</p>
+</footer>
+</body>
+</html>
