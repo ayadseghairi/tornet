@@ -1,13 +1,12 @@
 # TorNet
 
-> [!WARNING]
-> **Do not install or use TorNet 2.2.1 or earlier.** These versions can
+> **Security update: if you use TorNet 2.2.1 or earlier, upgrade to 2.2.2
+> now** (`pip install --upgrade python-tornet`). Earlier versions can
 > reveal your real IP address (`tornet --ip` falls back to a direct
-> connection), leak DNS lookups outside Tor, stop the system Tor service
-> on Ctrl+C, and kill unrelated processes whose command line contains
-> "tornet". The Docker setup is an open proxy. A fixed release, 2.2.2, is
-> being prepared but **has not been published yet**. Until it is, uninstall
-> TorNet (`pip uninstall python-tornet`).
+> connection), leak DNS lookups outside Tor, stop the system Tor service on
+> Ctrl+C, and kill unrelated processes whose command line contains
+> "tornet". Their Docker setup is an open proxy. Python 3.7 or newer is
+> required to get 2.2.2.
 
 Automates IP address rotation via the Tor network.  
 Published on [PyPI](https://pypi.org/project/python-tornet/) · 252 ⭐
@@ -23,7 +22,7 @@ Published on [PyPI](https://pypi.org/project/python-tornet/) · 252 ⭐
   itself increase anonymity. For browsing, use Tor Browser.
 - TorNet does not guarantee that Tor can connect from a censored network.
 
-## What 2.2.2 fixes (not released yet)
+## What 2.2.2 fixes
 
 - `tornet --ip` and `ma_ip()` only check through Tor. If Tor is not
   reachable they fail and never fall back to a direct connection.
@@ -35,7 +34,7 @@ Published on [PyPI](https://pypi.org/project/python-tornet/) · 252 ⭐
 - Docker: the SOCKS port is published on `127.0.0.1` only, and Tor accepts
   clients only from localhost and the compose subnet.
 
-Full details: [CHANGELOG.md](CHANGELOG.md).
+Full details: [CHANGELOG.md](https://github.com/ayadseghairi/tornet/blob/v2.2.2/CHANGELOG.md).
 
 ## Still not fixed in 2.2.2
 
@@ -49,15 +48,15 @@ Full details: [CHANGELOG.md](CHANGELOG.md).
 - `--stop` only finds loops started by 2.2.2 or later, in the same PID
   namespace (for example, not loops running inside a container).
 - Docker is unsupported: the container is a plain Tor proxy and does not
-  rotate IPs. See [DOCKER.md](DOCKER.md).
+  rotate IPs. See [DOCKER.md](https://github.com/ayadseghairi/tornet/blob/v2.2.2/DOCKER.md).
 
 These are planned for TorNet 3.0.
 
 ## Installation
 
 Requires Linux and Python 3.7 or newer. **Python 3.6 is not supported.**
-On Python 3.6, pip would install 2.2.1 or earlier, which have the problems
-listed in the warning above, so do not use TorNet there.
+On Python 3.6, pip would install 2.2.1 or earlier, which have the security
+problems listed at the top, so do not use TorNet there.
 
 ```bash
 pip install python-tornet

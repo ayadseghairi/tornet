@@ -1,10 +1,12 @@
 # Changelog
 
-## 2.2.2 (not released yet): security hotfix
+## 2.2.2 (2026-12-27): security hotfix
 
 This release fixes problems that could reveal your real IP address, leak
 DNS lookups outside Tor, expose an open proxy, or stop services and
-processes you did not ask TorNet to touch. Do not use 2.2.1 or earlier.
+processes you did not ask TorNet to touch. **If you use 2.2.1 or earlier,
+upgrade to 2.2.2** (`pip install --upgrade python-tornet`; Python 3.7 or
+newer).
 
 ### Security fixes
 
@@ -127,9 +129,12 @@ Everything below was run on Linux (Fedora, kernel 7.3) before release.
   address. A two-cycle rotation run, Ctrl+C on a running loop (exit 130,
   PID file removed, Tor left running), and `--stop` (stopped the loop with
   SIGTERM, Tor left running) all behaved as described.
-  - `sudo` was replaced by a stub that logs and refuses, so the
-    `systemctl start` / `reload tor` steps were **not** exercised. Not
-    verified: that a real reload changes the exit IP.
+  - `sudo` was replaced by a stub that logs and refuses, so these runs
+    did not exercise the `systemctl start` / `reload tor` steps.
+- **Real rotation with system Tor (run by the maintainer):** TorNet started
+  the system Tor service, printed three different exit IPs, and reported
+  no errors. A reload is still not a new-identity request and nothing
+  checks it, so a different IP on every cycle is not guaranteed.
 - **Network capture:** each run above ran in its own network namespace
   whose only route out was the forwarded Tor port. Traffic was captured on
   every interface inside the namespace, including loopback. The host's
