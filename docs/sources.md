@@ -1,0 +1,62 @@
+# Sources
+
+Every source cited in the TorNet 3.0 design documents, with when it was
+opened and what came back. "Opened" means the page or file was downloaded
+and its text was read; the SHA-256 prefix identifies the exact copy read.
+Anything not backed by a source in the **Opened** table is marked
+"not verified" where it is used.
+
+All sources were opened on 2026-12-27 (UTC).
+
+## Opened
+
+| ID | Source | HTTP | SHA-256 (first 16) |
+|----|--------|------|--------------------|
+| S1 | Tor manual source, tag `tor-0.4.9.18`, via the GitLab API: <https://gitlab.torproject.org/api/v4/projects/tpo%2Fcore%2Ftor/repository/files/doc%2Fman%2Ftor.1.txt/raw?ref=tor-0.4.9.18> | 200 | `f7075ae2ad55fbed` |
+| S2 | Tor control spec, index: <https://spec.torproject.org/control-spec/> | 200 | `7e413e616beec876` |
+| S3 | Tor control spec, commands: <https://spec.torproject.org/control-spec/commands.html> | 200 | `f4c5767c363fca98` |
+| S4 | Tor control spec, replies and events: <https://spec.torproject.org/control-spec/replies.html> | 200 | `2a848223683dccc8` |
+| S5 | Tor control spec, implementation notes: <https://spec.torproject.org/control-spec/implementation-notes.html> | 200 | `1f67c1cd23439724` |
+| S6 | Tor control spec, protocol outline: <https://spec.torproject.org/control-spec/protocol-outline.html> | 200 | `02a7b52169b28ed8` |
+| S7 | Tor control spec, message format: <https://spec.torproject.org/control-spec/message-format.html> | 200 | `a14304d9f01e773c` |
+| S8 | Pluggable transport spec, index: <https://spec.torproject.org/pt-spec/> | 200 | `2df81915e3e8b16f` |
+| S9 | Stem home page: <https://stem.torproject.org/> | 200 | `d7c3eb378f528055` |
+| S10 | Stem 1.8.2 `stem/connection.py`: <https://raw.githubusercontent.com/torproject/stem/1.8.2/stem/connection.py> (byte-identical to the stem 1.8.2 wheel from PyPI) | 200 | `fe0fb448978a815b` |
+| S11 | aiostem documentation: <https://aiostem.readthedocs.io/en/latest/> | 200 | `e730f26dfbc25185` |
+| S12 | Lyrebird README (main), via the GitLab API: <https://gitlab.torproject.org/api/v4/projects/tpo%2Fanti-censorship%2Fpluggable-transports%2Flyrebird/repository/files/README.md/raw?ref=main> | 200 | `e21fff7f6dde6401` |
+| S13 | Lyrebird man page (main): <https://gitlab.torproject.org/api/v4/projects/tpo%2Fanti-censorship%2Fpluggable-transports%2Flyrebird/repository/files/doc%2Flyrebird.1/raw?ref=main> | 200 | `3afc2edad1308e6a` |
+| S14 | Lyrebird obfs4 transport source (main), `transports/obfs4/obfs4.go`: <https://gitlab.torproject.org/api/v4/projects/tpo%2Fanti-censorship%2Fpluggable-transports%2Flyrebird/repository/files/transports%2Fobfs4%2Fobfs4.go/raw?ref=main> | 200 | `5fbdfedcced3f6bd` |
+| S15 | Lyrebird obfs4 protocol spec (main): <https://gitlab.torproject.org/api/v4/projects/tpo%2Fanti-censorship%2Fpluggable-transports%2Flyrebird/repository/files/doc%2Fobfs4-spec.txt/raw?ref=main> | 200 | `cdffd307a68ba861` |
+| S16 | PEP 668: <https://peps.python.org/pep-0668/> | 200 | `852c19907139671f` |
+| S17 | pipx documentation: <https://pipx.pypa.io/stable/> | 200 | `2436499397912e7c` |
+| S18 | GitHub Docs, privately reporting a security vulnerability: <https://docs.github.com/en/code-security/security-advisories/guidance-on-reporting-and-writing-information-about-vulnerabilities/privately-reporting-a-security-vulnerability> | 200 | `dc5987241bb911b5` |
+| S19 | PyPI JSON API for `stem` and `aiostem`: <https://pypi.org/pypi/stem/json>, <https://pypi.org/pypi/aiostem/json> | 200 | (not hashed) |
+| S20 | GitHub REST API for `torproject/stem` and `morian/aiostem` (repository metadata, tags, commits, contributors) | 200 | (not hashed) |
+| S21 | GitHub issues #9, #10 and #15 of `ayadseghairi/tornet`, read with `gh issue view` | 200 | (not hashed) |
+
+## Tried but not opened
+
+These URLs did not return the document, so nothing in the design documents
+relies on them.
+
+| Source | Result |
+|--------|--------|
+| <https://gitlab.torproject.org/tpo/core/tor/-/raw/main/doc/man/tor.1.txt> | HTTP 403 ("Access limited"; GitLab blocks automated downloads) |
+| <https://gitlab.torproject.org/tpo/core/tor/-/raw/tor-0.4.9.18/doc/man/tor.1.txt> | HTTP 403, same reason; S1 is the same file through the API |
+| <https://raw.githubusercontent.com/torproject/tor/tor-0.4.9.18/doc/man/tor.1.txt> | HTTP 404; that GitHub repository calls itself "unofficial" and was last updated in 2024 |
+
+## Opened but not useful
+
+- <https://stem.torproject.org/api/connection.html> (HTTP 200, `69866828d7a224a9`):
+  the page has a heading but no API text. S10 (the source code) is used instead.
+- <https://tb-manual.torproject.org/bridges/> (HTTP 200, `e7a9bc2473439fe9`):
+  it does not describe the obfs4 bridge line format. S1 and S14 are used instead.
+
+## Browser links
+
+The GitLab API links above (S1, S12–S15) return raw files. The same files
+can be read in a browser at these links, which were **not opened** for this
+review because GitLab blocks automated access:
+
+- <https://gitlab.torproject.org/tpo/core/tor/-/blob/tor-0.4.9.18/doc/man/tor.1.txt>
+- <https://gitlab.torproject.org/tpo/anti-censorship/pluggable-transports/lyrebird>
