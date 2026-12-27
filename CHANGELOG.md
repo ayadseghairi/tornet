@@ -111,12 +111,13 @@ processes you did not ask TorNet to touch. Do not use 2.2.1 or earlier.
 
 Everything below was run on Linux (Fedora, kernel 7.3) before release.
 
-- **Test suite** (48 tests):
+- **Test suite** (51 tests):
   - CPython 3.8.20, 3.9.25, 3.10.22, 3.11.18, 3.12.16, 3.13.18, 3.14.11 and
-    3.15.3: 48 passed, none skipped.
-  - CPython 3.7.17 (`python:3.7-slim` container): 46 passed, 2 skipped (no
+    3.15.3: 51 passed, none skipped.
+  - CPython 3.7.17 (`python:3.7-slim` container): 49 passed, 2 skipped (no
     `importlib.metadata` before 3.8; one test cannot run as root).
-  - CPython 3.6 is not supported and was not tested against 2.2.2.
+  - CPython 3.6 is not supported: pip 21.2.4 on Python 3.6.15 refuses to
+    install both the 2.2.2 wheel and sdist ("requires a different Python").
 - **Packaging:** sdist and wheel built with `python -m build`, `twine check`
   passed for both, and the wheel installed in a clean virtualenv. The suite
   passed against the installed wheel with no repository source on the path.
