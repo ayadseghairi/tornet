@@ -326,6 +326,14 @@ Notes:
 - Every password combination failed in the first matrix. The cause is
   described in E3b; after the fix every password combination above passed.
 
+Reliability in the final rc1 runs (obfs4, 3 built-in bridges, no proxy,
+from source and from the installed wheel): 5 of 8 starts connected in about
+140 s; 3 stopped at 25-72 % after 300 s. In the two failed runs before the
+log level change, Tor's warn log showed Lyrebird reporting "general SOCKS
+server failure" for a bridge, that is, it could not reach the bridge (the
+third run logged errors only). TorNet reported NOT CONNECTED (exit 9)
+and stopped Tor each time.
+
 ## Proxy passwords with bridges (E3b)
 
 With bridges, Tor does not log in to the upstream proxy itself. It starts
