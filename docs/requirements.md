@@ -64,7 +64,7 @@ not help. The maintainer replied that TorNet does not support Windows.
 | RS1 | Fail closed: never fall back to a direct connection. | G1 |
 | RS2 | Report CONNECTED only at bootstrap phase 100. | G1 |
 | RS3 | TorNet's own requests resolve DNS through Tor (`socks5h`) and ignore proxy environment variables. | G2 |
-| RS4 | SOCKS on `127.0.0.1` only. Control on a Unix socket or loopback only, with SAFECOOKIE authentication. | G3 |
+| RS4 | SOCKS on `127.0.0.1` only (the only exception is inside the Podman container, see RC3). Control on a Unix socket or loopback only, with SAFECOOKIE authentication. | G3 |
 | RS5 | Never log or print bridge lines, passwords, cookies or the user's real IP. Redact `HOST`/`HOSTADDR` in bootstrap warnings. | G4 |
 | RS6 | Configuration and data: directories 0700, files 0600, refused if owned by another user or too permissive. | G5 |
 | RS7 | Never stop, restart or reconfigure system Tor. Managed mode uses its own DataDirectory and a fixed, configurable SOCKS port that is never 9050, and fails with a clear message if the port is taken. | G6 |
@@ -74,30 +74,88 @@ not help. The maintainer replied that TorNet does not support Windows.
 | RS11 | Never promise anonymity or guaranteed circumvention, in code, docs or the website. | G8 |
 | RS12 | Keep the 2.x public API (`ma_ip`, `get_current_ip`, `change_ip`, `initialize_environment`, `change_ip_repeatedly`) working through 3.x with a `DeprecationWarning` and a documented migration path. `initialize_environment()` starts a managed instance. | — |
 
-## Upstream SOCKS5 proxy (added to the 3.0.0 scope on 2026-12-27)
+## Scope of 3.0.0
 
-Managed mode can send all of Tor's connections through an upstream SOCKS5
-proxy, using Tor's `Socks5Proxy` option (manual: S1 line 999). This MAY help
-when Tor's relays are blocked but the proxy is reachable. It is not
-guaranteed to work, and a plain remote SOCKS5 proxy does not hide Tor use
-(see [threat-model.md](threat-model.md), section 5). The behaviour these
-requirements rely on was tested in experiment E1
-([tor-reference.md](tor-reference.md#upstream-socks5-proxy-observed-behaviour-e1)).
+Changed by the maintainer on 2026-12-27. TorNet 3.0.0 includes:
 
-Proposed phase: Phase 3 (managed mode), where the torrc and `start` are built.
+- managed mode: TorNet's own Tor process
+- system mode: using an already-running system Tor, read-only
+- `diagnose`
+- upstream proxies: SOCKS5, and HTTP CONNECT (Tor's `HTTPSProxy`), each with an optional user name and password
+- bridges: obfs4, Snowflake, WebTunnel and meek_lite, through Lyrebird
+- a rootless Podman container
+
+Out of scope: Windows, macOS, a GUI, conjure and other transports, IPv6
+proxies.
+
+A requirement says what TorNet must do. It is not a claim that it works.
+What works is recorded only in the test results (README and CHANGELOG).
+
+## Core and managed mode
 
 | ID | Requirement |
 |----|-------------|
-| RP1 | CLI: `tornet start --proxy socks5://HOST:PORT`. Managed mode only. With system Tor, `--proxy` is refused, because TorNet never reconfigures system Tor. |
-| RP2 | The scheme must be exactly `socks5`. `socks5h`, `socks4`, `socks4a`, `http`, `https`, or no scheme are refused with a message naming the supported form. |
-| RP3 | No authentication in 3.0.0. A URL with a user name or password (`user:pass@`) is refused. The message says authentication is not supported and nothing was saved. It does not repeat the URL, which may contain a password. TorNet never writes `Socks5ProxyUsername` or `Socks5ProxyPassword`. |
-| RP4 | HOST must be an IPv4 address literal. Hostnames, including `localhost`, are refused, because Tor resolves a proxy hostname with the system resolver, outside Tor (E1). The unspecified address `0.0.0.0`, multicast addresses and `255.255.255.255` are refused. IPv6 literals are refused in 3.0.0 unless the Phase 3 capture test covers them (not verified in E1). |
-| RP5 | PORT must be given explicitly, as a decimal number from 1 to 65535. TorNet does not rely on Tor's default of 1080. A path, query, fragment, extra characters or whitespace make the URL invalid. |
-| RP6 | The proxy must not be TorNet's own SOCKS listener: if PORT equals TorNet's SOCKS port and HOST is a loopback address (`127.0.0.0/8`) or the address the SOCKS port is bound to, TorNet refuses with a clear message. |
-| RP7 | Fail closed. Tor is started with `Socks5Proxy` already in its torrc, so it has no direct path at any time. TorNet never starts Tor without the proxy and adds it afterwards, and never retries without it. |
-| RP8 | If bootstrap does not reach 100% within the `start` timeout (R9.3), TorNet prints NOT CONNECTED, stops the Tor process it started, and exits non-zero. It does not wait for Tor to report a problem: in E1, three of the four failure cases produced no bootstrap warning. |
-| RP9 | Errors say what went wrong in plain words where TorNet can tell: connection refused (bootstrap tag `conn_proxy` with reason `CONNECTREFUSED`, seen in E1), the proxy accepted the connection but bootstrap stopped (tag `conn_done_proxy`: wrong server, or a proxy that needs authentication), or a timeout. Other reason keywords are **not verified** and are reported generically. |
-| RP10 | The proxy setting is stored in the 0600 configuration file. A proxy address that is not on loopback is masked in logs and output, like a bridge line (G4). Tor's own log lines are never copied into TorNet's output without redaction. |
-| RP11 | `--proxy` together with configured bridges is refused in 3.0.0, because that combination is not verified. |
-| RP12 | Tests: unit tests for the URL parser, covering every accept and refuse rule above. An integration test with real Tor repeats E1 against `tornet start --proxy`, with the proxy up, stopped and wrong, and confirms with a traffic capture that Tor connects only to the proxy. It also confirms that a hostname is refused before Tor starts, with no DNS packet at all. |
-| RP13 | Documentation (README and `tornet start --help`): an upstream proxy MAY help when Tor is blocked, but it is not guaranteed. SOCKS5 itself is not encrypted, so a remote plain proxy does not hide Tor from inspection. A local encrypted tunnel (`ssh -D 127.0.0.1:1080 -N user@server`) is recommended. The proxy or SSH server operator sees the user's IP address and that they use Tor. obfs4 bridges are not supported yet. |
+| RM1 | `tornet start` starts TorNet's own Tor with its own DataDirectory, a SOCKS port on `127.0.0.1` (default 9350, configurable, never 9050), a control socket in a 0700 directory, and `CookieAuthentication 1`. |
+| RM2 | Tor gets its whole configuration on standard input (`tor -f -`, S1 line 70), with an empty defaults file. It never reads `/etc/tor/torrc`. Without this, Tor read the system torrc in the Step 0 review and tried to create `/run/tor/control`. No torrc containing secrets is written to disk. |
+| RM3 | Values that can contain user input (proxy user name and password, bridge arguments) are written as quoted, C-escaped torrc values (S1, "THE CONFIGURATION FILE FORMAT"). Control characters, including newlines, are refused. |
+| RM4 | If the SOCKS port is taken, `start` fails with a message naming the port and the setting that changes it. |
+| RM5 | `start` reports CONNECTED only at bootstrap 100. On timeout or failure it prints NOT CONNECTED with the reason, stops the Tor process it started, and exits non-zero. |
+| RM6 | `status`, `stop` and `identity new` run as separate processes. They find the instance through a 0600 state file in `$XDG_RUNTIME_DIR/tornet` (no secrets in it), check that the PID is alive, owned by the user, has the recorded start time and command line, and answer on the recorded control socket. Otherwise the state is stale: it is removed and nothing is signalled. |
+| RM7 | `stop` sends `SIGNAL SHUTDOWN` to TorNet's own instance only. If the control socket does not answer but the PID passes RM6, it sends SIGTERM to that PID. Never by process name. |
+| RM8 | `identity new` sends `SIGNAL NEWNYM` and reports what Tor answered. It never promises a new exit IP. |
+| RM9 | `start --foreground` stays attached and stops Tor on Ctrl+C or SIGTERM (used by the container). |
+
+## System mode
+
+| ID | Requirement |
+|----|-------------|
+| RY1 | `--system` makes `status` and `identity new` use the system Tor's control socket (default `/run/tor/control`) or a loopback control port given by the user. |
+| RY2 | SAFECOOKIE only, with the cookie path taken from PROTOCOLINFO. If the user cannot read the socket or cookie, TorNet explains why (on Fedora the `toranon` group, on Debian `debian-tor`) and prints the command for the user to run. It runs nothing. |
+| RY3 | In system mode TorNet never sends `SETCONF`, `SAVECONF`, `SIGNAL RELOAD/HUP`, `SHUTDOWN` or `HALT`, and never runs `systemctl`. The only signal it sends is NEWNYM, on request. `start` and `stop` with `--system` are refused with an explanation. |
+| RY4 | Proxies and bridges apply to managed mode only. |
+
+## Diagnose
+
+| ID | Requirement |
+|----|-------------|
+| RD1 | `tornet diagnose` runs local checks only: OS, Python, the `tor` binary and version, Lyrebird and the transports it really supports (RB4), file and directory permissions, the managed instance (running, stale, bootstrap phase), the SOCKS port, and the system Tor control socket and its permissions. |
+| RD2 | `tornet diagnose --network` also asks `https://check.torproject.org/api/ip` whether traffic arrives from Tor, through the running instance's SOCKS port with `socks5h` only. Never directly. |
+| RD3 | The output contains no bridge lines, no proxy passwords and no real IP address, so it can be pasted into a bug report. |
+
+## Upstream proxies
+
+Tor's `Socks5Proxy` (S1 line 999) and `HTTPSProxy` (S1 line 669) send all of
+Tor's connections through a proxy. This MAY help when Tor is blocked but the
+proxy is reachable. It is not guaranteed. See the threat model for what a
+proxy does not hide.
+
+| ID | Requirement |
+|----|-------------|
+| RP1 | `tornet start --proxy socks5://[USER@]IP:PORT` or `--proxy http://[USER@]IP:PORT`. Managed mode only. |
+| RP2 | `http://` means Tor's `HTTPSProxy`, which sends HTTP CONNECT over **plain** TCP. `https://` is refused with an explanation, because Tor does not encrypt the connection to the proxy and the name would suggest it does. `socks5h`, `socks4`, `socks4a` and unknown schemes are refused. |
+| RP3 | A password in the URL is refused without repeating the URL. The password comes from `--proxy-password-file FILE` (a regular file owned by the user, mode 0600 or 0400) or an interactive prompt. It is never accepted on the command line, never written to TorNet's files, never logged, and reaches Tor only on Tor's standard input (RM2). |
+| RP4 | How the password reaches Tor is documented. Tor's control interface can return it to anyone holding the control cookie (`GETCONF`). When a transport is used, Tor passes the proxy to Lyrebird in the `TOR_PT_PROXY` environment variable, password included (pt-spec, configuration-environment). The user and root can read that variable. |
+| RP5 | SOCKS5 user name and password: 1–255 characters each (S1 line 1006). HTTP: the user name must not contain `:`. No control characters in either. |
+| RP6 | HOST must be an IPv4 literal (Tor resolves hostnames outside Tor, E1). Not `0.0.0.0`, not multicast, not broadcast. The port is required, 1–65535. |
+| RP7 | The proxy must not be TorNet's own SOCKS port on loopback. |
+| RP8 | Fail closed: the proxy is in Tor's configuration from the first moment, and Tor is never started or retried without it. Timeouts and errors follow RM5. |
+| RP9 | Only proxy and transport combinations that reached bootstrap 100% in a capture test are allowed. All others are refused with a message saying they are not supported. |
+
+## Bridges
+
+| ID | Requirement |
+|----|-------------|
+| RB1 | `tornet bridge add` reads bridge lines from standard input or `--file`, never from the command line, so they do not appear in `ps` or in shell history. `bridge list` shows them masked. `bridge remove N` and `bridge clear` exist. They are stored in a 0600 file. |
+| RB2 | Supported transports: `obfs4`, `snowflake`, `webtunnel`, `meek_lite`. Each line is checked for shape (transport, `IP:PORT`, optional 40-hex fingerprint, `key=value` arguments, plus the arguments each transport requires). Other lines are refused. |
+| RB3 | If bridges are configured, `start` uses them (`UseBridges 1`) and never connects directly. Connecting directly needs an explicit `--no-bridges`. |
+| RB4 | Before starting, TorNet asks the Lyrebird binary which transports it supports, using the pluggable transport protocol (`TOR_PT_CLIENT_TRANSPORTS`, with the reply `CMETHOD` / `CMETHOD-ERROR` / `CMETHODS DONE`, pt-spec ipc). If a needed transport is missing, it refuses with a message naming the transport and how to get a newer Lyrebird. It never downloads anything. |
+| RB5 | A transport is called working only after a real bootstrap to 100% with a capture of what leaves the machine, DNS included. Otherwise it is marked "experimental, not verified". |
+
+## Podman container
+
+| ID | Requirement |
+|----|-------------|
+| RC1 | A `Containerfile` for rootless Podman runs `tornet start --foreground` as a non-root user. There is no Docker wording. |
+| RC2 | The documented `podman run` publishes the SOCKS port on `127.0.0.1` only. |
+| RC3 | Inside the container Tor must listen on the container's interface for the published port to reach it. That listener is restricted with `SocksPolicy` to the addresses the test showed Podman uses, plus `reject *`. TorNet allows a non-loopback SOCKS address only when it runs in a container. |
+| RC4 | A health check reports healthy only at bootstrap 100. |

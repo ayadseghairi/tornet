@@ -31,11 +31,11 @@ tool fails. In short:
 - **Against whom:** a local network observer, ISP or censor; the sites you
   visit; other users on the same machine or network; and anyone who later
   reads your files or logs.
-- **What it does:** fails closed (never connects directly when Tor is not
-  ready), resolves DNS through Tor, keeps the proxy and control access local
-  and authenticated, keeps bridge lines and secrets out of logs, never
-  touches system Tor, and sends no telemetry.
-- **What it does not do:** protect programs that are not set up to use its
+- **What it is designed to do:** fail closed (never connects directly when Tor is not
+  ready), resolve DNS through Tor, keep the proxy and control access local
+  and authenticated, keep bridge lines and secrets out of logs, never
+  touch system Tor, and send no telemetry.
+- **What it will not do:** protect programs that are not set up to use its
   SOCKS port, hide that you use Tor, guarantee a connection through
   censorship, protect a compromised machine, or make you anonymous.
 

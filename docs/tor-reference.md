@@ -52,7 +52,7 @@ looks for a control socket or port it is allowed to use.
 | `ControlPortWriteToFile` | Not needed: managed mode uses a Unix control socket at a known path. | S1 line 447 |
 | `ControlPort` with `WorldWritable`, or on a non-loopback address | It would let other users or hosts control Tor. | S1 line 416 |
 | `DisableNetwork` | Not planned for 3.0. Note: "Tor will make still certain network-related calls (like DNS lookups) as a part of its configuration process, even if DisableNetwork is set", and "we don't listen for or accept any connections other than controller connections". | S1 line 558 |
-| `SocksPolicy` | Only used by the Docker image (loopback publishing). The manual says "Any address not matched by some entry in the policy is accepted", so a policy must end with a reject-all rule. | S1 line 1480 |
+| `SocksPolicy` | Only used inside the Podman container (see requirement RC3). The manual says "Any address not matched by some entry in the policy is accepted", so a policy must end with a reject-all rule. | S1 line 1480 |
 | `Socks5ProxyUsername`, `Socks5ProxyPassword` | 3.0.0 supports proxies without authentication only, so TorNet never stores a proxy password. If set, Tor will "authenticate to the SOCKS 5 server using username and password in accordance to RFC 1929". | S1 lines 1004, 1006 |
 | `Socks4Proxy`, `HTTPSProxy`, `HTTPProxy` | Out of scope for 3.0.0: only SOCKS5 is supported. `HTTPProxy` is "DEPRECATED: As of 0.3.1.0-alpha you should use HTTPSProxy." | S1 lines 995, 669, 657 |
 | `ClientOnly` | Not needed. The manual says "Tor is a client unless ORPort, ExtORPort, or DirPort are configured." | S1 line 1157 |
