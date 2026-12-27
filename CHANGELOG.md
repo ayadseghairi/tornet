@@ -60,6 +60,12 @@ processes you did not ask TorNet to touch. Do not use 2.2.1 or earlier.
   have, so it could not work there. The old Dockerfile ran `apt-get` on an
   Alpine base image, so it could not build either. (Both conclusions come
   from reading the files; the old image was not rebuilt.) See DOCKER.md.
+- **Python 3.7 or newer is required** (`python_requires >=3.7`). Python 3.6
+  is not supported: TorNet calls `subprocess.run(capture_output=...)`,
+  which needs Python 3.7, so starting a rotation run on 3.6 failed with a
+  `TypeError` in 2.2.1 too. On Python 3.6, pip will not install 2.2.2 and
+  will pick 2.2.1 or earlier instead, which have the problems fixed here:
+  do not use TorNet on Python 3.6.
 - **Package metadata:** the distribution name is `python-tornet`, matching
   PyPI. The version comes from one place (`tornet/_version.py`). The OS
   classifier is now `POSIX :: Linux`.
@@ -96,9 +102,6 @@ processes you did not ask TorNet to touch. Do not use 2.2.1 or earlier.
   sandbox), it sees a PID that does not match, does not signal anything,
   and removes that loop's PID file as stale. That loop must then be
   stopped with Ctrl+C or `kill`.
-- On Python 3.6, starting a rotation run fails with a `TypeError`
-  (`subprocess.run(capture_output=...)` needs Python 3.7), as in 2.2.1.
-  `python_requires` still says `>=3.6`.
 - Only traffic from applications configured to use the SOCKS port
   (`127.0.0.1:9050`) goes through Tor. Everything else connects directly.
   TorNet does not make you anonymous, and changing exit IPs does not by
@@ -113,9 +116,7 @@ Everything below was run on Linux (Fedora, kernel 7.3) before release.
     3.15.3: 48 passed, none skipped.
   - CPython 3.7.17 (`python:3.7-slim` container): 46 passed, 2 skipped (no
     `importlib.metadata` before 3.8; one test cannot run as root).
-  - CPython 3.6.15 (`python:3.6-slim` container): 5 failed, 41 passed,
-    2 skipped. The failures come from `subprocess.run` options that need
-    Python 3.7. TorNet's own `run_cmd` fails the same way.
+  - CPython 3.6 is not supported and was not tested against 2.2.2.
 - **Packaging:** sdist and wheel built with `python -m build`, `twine check`
   passed for both, and the wheel installed in a clean virtualenv. The suite
   passed against the installed wheel with no repository source on the path.

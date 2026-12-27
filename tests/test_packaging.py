@@ -28,6 +28,10 @@ def test_distribution_name():
     assert ast.literal_eval(setup_keywords()["name"]) == "python-tornet"
 
 
+def test_python_floor_is_3_7():
+    assert ast.literal_eval(setup_keywords()["python_requires"]) == ">=3.7"
+
+
 def test_versions_agree():
     assert tornet.__version__ == tn.VERSION == "2.2.2"
 

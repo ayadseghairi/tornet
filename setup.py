@@ -33,5 +33,6 @@ setup(
         'License :: OSI Approved :: MIT License',
         'Operating System :: POSIX :: Linux',
     ],
-    python_requires='>=3.6',
+    # Python 3.6 is not supported: subprocess.run(capture_output=...) needs 3.7.
+    python_requires='>=3.7',
 )

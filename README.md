@@ -50,12 +50,15 @@ Full details: [CHANGELOG.md](CHANGELOG.md).
   namespace (for example, not loops running inside a container).
 - Docker is unsupported: the container is a plain Tor proxy and does not
   rotate IPs. See [DOCKER.md](DOCKER.md).
-- On Python 3.6, starting a rotation run fails with a `TypeError` (as in
-  2.2.1). The tests pass on Python 3.7 to 3.15.
 
 These are planned for TorNet 3.0.
 
 ## Installation
+
+Requires Linux and Python 3.7 or newer. **Python 3.6 is not supported.**
+On Python 3.6, pip would install 2.2.1 or earlier, which have the problems
+listed in the warning above, so do not use TorNet there.
+
 ```bash
 pip install python-tornet
 ```
