@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TorNet — Programmatic Tor IP Rotation</title>
-  <meta name="description" content="TorNet is a Python library for automated IP rotation via the Tor network. Only traffic you send through its SOCKS proxy uses Tor; it does not make you anonymous." />
-  <meta property="og:title" content="TorNet — Programmatic Tor IP Rotation" />
-  <meta property="og:description" content="Python library for automated Tor identity cycling. 263 stars on GitHub." />
+  <title>TorNet — Tor for Linux, fail closed</title>
+  <meta name="description" content="TorNet runs its own Tor on Linux, reports CONNECTED only at bootstrap 100% and fails closed. Only traffic you send to its SOCKS port uses Tor; it does not make you anonymous." />
+  <meta property="og:title" content="TorNet — Tor for Linux, fail closed" />
+  <meta property="og:description" content="CLI and Python library that runs its own Tor on Linux and never falls back to a direct connection. It does not make you anonymous." />
   <meta name="theme-color" content="#0a0a0a" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Space+Grotesk:wght@300;400;500;600&display=swap" rel="stylesheet" />
@@ -451,122 +451,90 @@
 
   <div id="hero">
     <div class="grid-bg"></div>
-    <div class="hero-badge">Open Source · PyPI · MIT License</div>
+    <div class="hero-badge">Open Source · Linux · MIT License</div>
 
     <h1 class="hero-title">
       <span class="green">Tor</span>Net<span class="dim">.</span>
     </h1>
-    <p class="hero-sub">Programmatic IP rotation via the Tor network.<br>Only traffic you send through the SOCKS proxy uses Tor. It does not make you anonymous.</p>
+    <p class="hero-sub">Runs its own Tor on Linux, waits until it is really connected, and fails closed.<br>Only traffic you send to its SOCKS port uses Tor. It does not make you anonymous.</p>
 
     <div class="hero-install">
       <span class="prompt">$</span>
-      <code>pip install python-tornet</code>
-      <button class="copy-btn" onclick="copyToClipboard('pip install python-tornet', this)"><i class='bx bx-copy'></i></button>
-    </div>
-
-    <div class="hero-stats">
-      <div class="stat">
-        <div class="stat-num"><i class='bx bxs-star' style="font-size:1rem;vertical-align:2px;margin-right:2px"></i>263</div>
-        <div class="stat-label">GitHub Stars</div>
-      </div>
-      <div class="stat">
-        <div class="stat-num"><i class='bx bx-git-repo-forked' style="font-size:1rem;vertical-align:2px;margin-right:2px"></i>43</div>
-        <div class="stat-label">Forks</div>
-      </div>
-      <div class="stat">
-        <div class="stat-num"><i class='bx bx-package' style="font-size:1rem;vertical-align:2px;margin-right:2px"></i>6</div>
-        <div class="stat-label">Releases</div>
-      </div>
-      <div class="stat">
-        <div class="stat-num">v2.2</div>
-        <div class="stat-label">Latest</div>
-      </div>
+      <code>pipx install python-tornet</code>
+      <button class="copy-btn" onclick="copyToClipboard('pipx install python-tornet', this)"><i class='bx bx-copy'></i></button>
     </div>
 
     <div class="hero-btns">
-      <button class="btn-primary" onclick="showSection('docs')">Read the Docs</button>
+      <button class="btn-primary" onclick="showSection('docs')">Documentation</button>
       <a class="btn-ghost" href="https://github.com/ayadseghairi/tornet" target="_blank"><i class='bx bxl-github' style="font-size:1rem;vertical-align:-2px;margin-right:0.3rem"></i>View on GitHub</a>
     </div>
   </div>
 
   <hr class="divider" />
 
-  <!-- TERMINAL DEMO -->
   <div class="terminal-section">
     <div class="section-label">Quick Start</div>
-    <h2 class="section-title">Zero to rotating in 30 seconds</h2>
-    <p class="section-desc">TorNet wraps Tor's control protocol into a clean Python API. No config files. No manual setup.</p>
+    <h2 class="section-title">Start, check, stop</h2>
+    <p class="section-desc">Output of a real run of 3.0.0rc1 with Tor 0.4.9.18 on Fedora; the bootstrap progress lines are shortened.</p>
 
     <div class="terminal">
       <div class="terminal-bar">
         <div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div>
-        <span class="terminal-title">tornet — zsh</span>
+        <span class="terminal-title">tornet</span>
       </div>
       <div class="terminal-body">
-<pre><span class="t-comment"># CLI usage — change IP every 60 seconds, 10 times</span>
-<span class="t-prompt">$</span> <span class="t-cmd">tornet --interval 60 --count 10</span>
-
-<span class="t-out">[*] Initializing Tor environment...</span>
-<span class="t-ok">[+] Tor is running on port 9050</span>
-<span class="t-ok">[+] Current IP: </span><span class="t-ip">185.220.101.47</span>
-<span class="t-out">[~] Rotating identity...</span>
-<span class="t-ok">[+] New IP:     </span><span class="t-ip">104.244.73.80</span>
-<span class="t-out">[~] Rotating identity...</span>
-<span class="t-ok">[+] New IP:     </span><span class="t-ip">199.87.154.255</span>
+<pre><span class="t-prompt">$</span> <span class="t-cmd">tornet start</span>
+<span class="t-out">Bootstrap 0% (starting): Starting</span>
 <span class="t-out">...</span>
-
-<span class="t-comment"># Or use it as a Python library</span>
-<span class="t-prompt">$</span> <span class="t-cmd">python3</span>
-<span class="t-prompt">>>></span> <span class="t-cmd">from tornet import initialize_environment, ma_ip, change_ip</span>
-<span class="t-prompt">>>></span> <span class="t-cmd">initialize_environment()</span>
-<span class="t-ok">True</span>
-<span class="t-prompt">>>></span> <span class="t-cmd">ma_ip()</span>
-<span class="t-ip">'185.220.101.47'</span>
-<span class="t-prompt">>>></span> <span class="t-cmd">change_ip()</span>
-<span class="t-ip">'104.244.73.80'</span>
-<span class="t-prompt">>>></span> <span class="cursor-blink">█</span></pre>
+<span class="t-ok">Bootstrap 100% (done): Done</span>
+<span class="t-ok">CONNECTED. SOCKS proxy: socks5h://127.0.0.1:9350 (only programs set to use it, with remote DNS, go through Tor).</span>
+<span class="t-prompt">$</span> <span class="t-cmd">tornet ip</span>
+<span class="t-ok">Exit IP seen through Tor: </span><span class="t-ip">185.220.101.59</span><span class="t-ok"> (confirmed Tor exit)</span>
+<span class="t-prompt">$</span> <span class="t-cmd">tornet identity new</span>
+<span class="t-out">Tor accepted NEWNYM: new connections will use new circuits. The exit IP may stay the same, and Tor may delay the request.</span>
+<span class="t-prompt">$</span> <span class="t-cmd">tornet stop</span>
+<span class="t-out">Stopped TorNet's Tor (PID 73716).</span></pre>
       </div>
     </div>
   </div>
 
   <hr class="divider" />
 
-  <!-- FEATURES -->
   <div class="features-section">
     <div class="section-label">Features</div>
-    <h2 class="section-title">What TorNet does</h2>
-    <p class="section-desc">A minimal, focused library — no bloat, no unnecessary dependencies.</p>
+    <h2 class="section-title">What TorNet 3.0 does</h2>
+    <p class="section-desc">Each feature below was tested; the documentation lists what was not.</p>
 
     <div class="features-grid">
       <div class="feature-card">
-        <div class="feature-icon"><i class='bx bx-transfer-alt'></i></div>
-        <div class="feature-title">Automated IP Rotation</div>
-        <div class="feature-desc">Cycle through Tor exit nodes at a configurable interval. Set count to 0 for indefinite rotation.</div>
+        <div class="feature-icon"><i class='bx bx-shield'></i></div>
+        <div class="feature-title">Its own Tor, fail closed</div>
+        <div class="feature-desc">Starts a private Tor on port 9350, never touches the system Tor service, reports CONNECTED only at bootstrap 100% and stops Tor if it cannot connect.</div>
       </div>
       <div class="feature-card">
-        <div class="feature-icon"><i class='bx bxl-python'></i></div>
-        <div class="feature-title">Python API</div>
-        <div class="feature-desc">Import and use directly in your scripts. <code style="font-family:var(--mono);font-size:0.8rem;color:var(--green)">change_ip()</code>, <code style="font-family:var(--mono);font-size:0.8rem;color:var(--green)">ma_ip()</code>, and more.</div>
+        <div class="feature-icon"><i class='bx bx-refresh'></i></div>
+        <div class="feature-title">New identity</div>
+        <div class="feature-desc"><code style="font-family:var(--mono);font-size:0.8rem;color:var(--green)">tornet identity new</code> sends Tor's NEWNYM signal. The exit IP may stay the same; TorNet says so.</div>
       </div>
       <div class="feature-card">
-        <div class="feature-icon"><i class='bx bx-terminal'></i></div>
-        <div class="feature-title">CLI Interface</div>
-        <div class="feature-desc">Run from any terminal with <code style="font-family:var(--mono);font-size:0.8rem;color:var(--green)">tornet</code> commands. No Python script required.</div>
+        <div class="feature-icon"><i class='bx bx-git-branch'></i></div>
+        <div class="feature-title">Bridges</div>
+        <div class="feature-desc">obfs4, meek_lite and Snowflake through Lyrebird, which you install yourself. May help where Tor is blocked; not guaranteed.</div>
       </div>
       <div class="feature-card">
-        <div class="feature-icon"><i class='bx bxl-docker'></i></div>
-        <div class="feature-title">Docker (unsupported in 2.2.2)</div>
-        <div class="feature-desc">The container runs a plain Tor SOCKS proxy on 127.0.0.1 only. It does not rotate IPs yet.</div>
+        <div class="feature-icon"><i class='bx bx-network-chart'></i></div>
+        <div class="feature-title">Upstream proxy</div>
+        <div class="feature-desc">SOCKS5 or HTTP CONNECT, with an optional password from a prompt or a private file. The proxy connection is not encrypted.</div>
       </div>
       <div class="feature-card">
-        <div class="feature-icon"><i class='bx bx-wrench'></i></div>
-        <div class="feature-title">Auto-Fix</div>
-        <div class="feature-desc">Missing dependencies? Run <code style="font-family:var(--mono);font-size:0.8rem;color:var(--green)">tornet --auto-fix</code> to resolve common setup issues automatically.</div>
+        <div class="feature-icon"><i class='bx bx-search-alt'></i></div>
+        <div class="feature-title">Diagnose</div>
+        <div class="feature-desc"><code style="font-family:var(--mono);font-size:0.8rem;color:var(--green)">tornet diagnose</code> runs local checks with output that is safe to paste into a bug report.</div>
       </div>
       <div class="feature-card">
-        <div class="feature-icon"><i class='bx bx-globe'></i></div>
-        <div class="feature-title">Browser Proxy</div>
-        <div class="feature-desc">Configure Firefox to route traffic through TorNet's SOCKS5 proxy on <code style="font-family:var(--mono);font-size:0.8rem;color:var(--green)">127.0.0.1:9050</code>.</div>
+        <div class="feature-icon"><i class='bx bx-cube'></i></div>
+        <div class="feature-title">Rootless Podman</div>
+        <div class="feature-desc">A container that runs as a normal user and publishes the SOCKS port on 127.0.0.1 only.</div>
       </div>
     </div>
   </div>
@@ -593,232 +561,125 @@
 <div id="docs-inner">
   <div class="docs-nav">
     <button class="active" onclick="switchDoc('installation', this)"><i class='bx bx-download'></i> Installation</button>
-    <button onclick="switchDoc('cli', this)"><i class='bx bx-terminal'></i> CLI Reference</button>
+    <button onclick="switchDoc('cli', this)"><i class='bx bx-terminal'></i> Commands</button>
+    <button onclick="switchDoc('bridges', this)"><i class='bx bx-git-branch'></i> Bridges &amp; proxies</button>
     <button onclick="switchDoc('api', this)"><i class='bx bxl-python'></i> Python API</button>
-    <button onclick="switchDoc('docker', this)"><i class='bx bxl-docker'></i> Docker</button>
-    <button onclick="switchDoc('browser', this)"><i class='bx bx-globe'></i> Browser</button>
+    <button onclick="switchDoc('podman', this)"><i class='bx bx-cube'></i> Podman</button>
+    <button onclick="switchDoc('limits', this)"><i class='bx bx-error'></i> Limits</button>
   </div>
 
-  <!-- INSTALLATION -->
   <div class="docs-content active" id="doc-installation">
     <h2 class="docs-h2">Installation</h2>
-    <p class="docs-p">TorNet requires Python 3.7+ and Tor installed on your system.</p>
+    <p class="docs-p">TorNet 3.0 needs Linux, Python 3.11 or newer, and the <code style="font-family:var(--mono)">tor</code> program from your distribution. TorNet never installs anything itself.</p>
 
-    <h3 class="docs-h3">Install via pip</h3>
+    <h3 class="docs-h3">Install Tor (your distribution)</h3>
     <div class="code-block">
-      <div class="code-block-header">
-        <span class="code-lang">bash</span>
-        <button class="code-copy" onclick="copyToClipboard('pip install python-tornet', this)"><i class='bx bx-copy'></i></button>
-      </div>
-      <pre>pip install python-tornet</pre>
-    </div>
-
-    <h3 class="docs-h3">Install via AUR (Arch Linux)</h3>
-    <div class="code-block">
-      <div class="code-block-header">
-        <span class="code-lang">bash</span>
-        <button class="code-copy" onclick="copyToClipboard('yay -S python-tornet', this)"><i class='bx bx-copy'></i></button>
-      </div>
-      <pre>yay -S python-tornet</pre>
-    </div>
-
-    <h3 class="docs-h3">Install Tor</h3>
-    <p class="docs-p">TorNet requires the Tor daemon to be available on your system:</p>
-    <div class="code-block">
-      <div class="code-block-header">
-        <span class="code-lang">bash</span>
-        <button class="code-copy" onclick="copyToClipboard('# Debian/Ubuntu\nsudo apt install tor\n\n# Fedora/RHEL\nsudo dnf install tor\n\n# Arch Linux\nsudo pacman -S tor\n\n# macOS\nbrew install tor', this)"><i class='bx bx-copy'></i></button>
-      </div>
+      <div class="code-block-header"><span class="code-lang">bash</span></div>
 <pre><span class="t-comment"># Debian/Ubuntu</span>
 sudo apt install tor
-
-<span class="t-comment"># Fedora/RHEL</span>
+<span class="t-comment"># Fedora</span>
 sudo dnf install tor
-
 <span class="t-comment"># Arch Linux</span>
-sudo pacman -S tor
+sudo pacman -S tor</pre>
+    </div>
+    <p class="docs-p">TorNet starts its own Tor process. You do not need to enable the system Tor service.</p>
 
-<span class="t-comment"># macOS</span>
-brew install tor</pre>
+    <h3 class="docs-h3">Install TorNet</h3>
+    <div class="code-block">
+      <div class="code-block-header">
+        <span class="code-lang">bash</span>
+        <button class="code-copy" onclick="copyToClipboard('pipx install python-tornet', this)"><i class='bx bx-copy'></i></button>
+      </div>
+      <pre>pipx install python-tornet</pre>
     </div>
 
-    <h3 class="docs-h3">Verify installation</h3>
+    <h3 class="docs-h3">Check your setup</h3>
     <div class="code-block">
       <div class="code-block-header"><span class="code-lang">bash</span></div>
-<pre><span class="t-prompt">$</span> tornet --ip
-<span class="t-ip">185.220.101.47</span></pre>
-    </div>
-
-    <div class="alert alert-info">
-      <strong>NOTE</strong> — If you encounter dependency issues, run <code style="font-family:var(--mono)">tornet --auto-fix</code> to resolve them automatically.
+<pre><span class="t-prompt">$</span> tornet diagnose</pre>
     </div>
   </div>
 
-  <!-- CLI REFERENCE -->
   <div class="docs-content" id="doc-cli">
-    <h2 class="docs-h2">CLI Reference</h2>
-    <p class="docs-p">TorNet exposes a full command-line interface after installation.</p>
-
-    <h3 class="docs-h3">Commands</h3>
+    <h2 class="docs-h2">Commands</h2>
     <table class="param-table">
-      <thead>
-        <tr>
-          <th>Flag</th>
-          <th>Type</th>
-          <th>Description</th>
-        </tr>
-      </thead>
+      <thead><tr><th>Command</th><th>What it does</th></tr></thead>
       <tbody>
-        <tr><td>--ip</td><td>flag</td><td>Display your current Tor exit node IP address</td></tr>
-        <tr><td>--interval &lt;sec&gt;</td><td>integer</td><td>Seconds between each IP rotation</td></tr>
-        <tr><td>--count &lt;n&gt;</td><td>integer</td><td>Number of rotations. 0 = run indefinitely</td></tr>
-        <tr><td>--stop</td><td>flag</td><td>Stop TorNet rotation loops started by you. Does not stop Tor.</td></tr>
-        <tr><td>--auto-fix</td><td>flag</td><td>Automatically install missing dependencies</td></tr>
+        <tr><td>tornet start</td><td>Start TorNet's own Tor and wait for bootstrap 100%. Fails closed (exit 9) if Tor cannot connect.</td></tr>
+        <tr><td>tornet status</td><td>CONNECTED only at bootstrap 100% (exit 0); otherwise NOT CONNECTED (9) or NOT RUNNING (7).</td></tr>
+        <tr><td>tornet ip</td><td>Ask check.torproject.org through Tor; prints the exit IP only if it is confirmed as a Tor exit.</td></tr>
+        <tr><td>tornet identity new</td><td>Send NEWNYM: new connections use new circuits.</td></tr>
+        <tr><td>tornet stop</td><td>Stop TorNet's own Tor. Never the system Tor service.</td></tr>
+        <tr><td>tornet status --system</td><td>Read-only status of an already-running system Tor (needs access to its control socket).</td></tr>
+        <tr><td>tornet diagnose</td><td>Local checks only; <code style="font-family:var(--mono)">--network</code> also asks check.torproject.org through Tor.</td></tr>
+        <tr><td>tornet bridge add | list | remove | clear</td><td>Manage bridge lines (read from standard input or a file, shown masked).</td></tr>
       </tbody>
     </table>
 
-    <h3 class="docs-h3">Examples</h3>
+    <h3 class="docs-h3">Use the SOCKS port</h3>
     <div class="code-block">
       <div class="code-block-header"><span class="code-lang">bash</span></div>
-<pre><span class="t-comment"># Show current IP</span>
-<span class="t-prompt">$</span> tornet --ip
-
-<span class="t-comment"># Rotate every 60s, exactly 10 times</span>
-<span class="t-prompt">$</span> tornet --interval 60 --count 10
-
-<span class="t-comment"># Rotate every 30s indefinitely</span>
-<span class="t-prompt">$</span> tornet --interval 30 --count 0
-
-<span class="t-comment"># Stop TorNet rotation loops (Tor keeps running)</span>
-<span class="t-prompt">$</span> tornet --stop
-
-<span class="t-comment"># Fix broken dependencies</span>
-<span class="t-prompt">$</span> tornet --auto-fix</pre>
+<pre>curl --socks5-hostname 127.0.0.1:9350 https://check.torproject.org/api/ip</pre>
     </div>
+    <p class="docs-p">Only programs configured to use this port, with remote DNS (<code style="font-family:var(--mono)">socks5h</code>), go through Tor. For browsing, use Tor Browser.</p>
+  </div>
 
-    <h3 class="docs-h3">Verify your Tor circuit</h3>
+  <div class="docs-content" id="doc-bridges">
+    <h2 class="docs-h2">Bridges and upstream proxies</h2>
+    <p class="docs-p">Bridges may help where Tor is blocked. They are not guaranteed to work, and using them can still be detected.</p>
     <div class="code-block">
       <div class="code-block-header"><span class="code-lang">bash</span></div>
-<pre>curl --socks5-hostname 127.0.0.1:9050 https://check.torproject.org/api/ip</pre>
+<pre><span class="t-comment"># bridge lines come from standard input or a file, never the command line</span>
+tornet bridge add --file my-bridges.txt
+tornet bridge list
+tornet start
+
+<span class="t-comment"># an upstream proxy (prompts for the password)</span>
+tornet start --proxy socks5://alice@127.0.0.1:1080</pre>
+    </div>
+    <div class="alert">
+      <strong>NOTE</strong> — Bridges need Lyrebird, installed by you. Without a proxy, meek_lite and Snowflake look up names and contact their servers directly before Tor connects. SOCKS5 and HTTP CONNECT proxies are not encrypted: the proxy operator sees your IP address and that you use Tor. Combinations that did not pass TorNet's tests are refused; WebTunnel is not available in this release.
     </div>
   </div>
 
-  <!-- PYTHON API -->
   <div class="docs-content" id="doc-api">
     <h2 class="docs-h2">Python API</h2>
-    <p class="docs-p">Import TorNet directly into your Python scripts for programmatic control.</p>
-
-    <h3 class="docs-h3">Import</h3>
     <div class="code-block">
       <div class="code-block-header"><span class="code-lang">python</span></div>
-<pre><span class="kw">from</span> tornet <span class="kw">import</span> ma_ip, change_ip, initialize_environment, change_ip_repeatedly</pre>
+<pre><span class="kw">import</span> tornet
+
+tornet.start()                      <span class="cm"># waits for bootstrap 100%, raises on failure</span>
+<span class="kw">with</span> tornet.session() <span class="kw">as</span> s:       <span class="cm"># requests session through Tor, socks5h only</span>
+    <span class="fn">print</span>(s.get(<span class="str">"https://check.torproject.org/api/ip"</span>).json())
+tornet.new_identity()
+tornet.stop()</pre>
     </div>
-
-    <h2 class="docs-h2">Functions</h2>
-
-    <h3 class="docs-h3">initialize_environment() <span class="tag">required</span></h3>
-    <p class="docs-p">Starts the Tor daemon and sets up the SOCKS proxy. Must be called before any other function.</p>
-    <div class="code-block">
-      <div class="code-block-header"><span class="code-lang">python</span></div>
-<pre>initialize_environment()  <span class="cm"># Returns True on success</span></pre>
-    </div>
-
-    <h3 class="docs-h3">ma_ip() → str</h3>
-    <p class="docs-p">Returns your current IP address as seen from the Tor exit node.</p>
-    <div class="code-block">
-      <div class="code-block-header"><span class="code-lang">python</span></div>
-<pre>ip = ma_ip()
-<span class="fn">print</span>(ip)  <span class="cm"># '185.220.101.47'</span></pre>
-    </div>
-
-    <h3 class="docs-h3">change_ip() → str</h3>
-    <p class="docs-p">Requests a new Tor identity and returns the new exit node IP.</p>
-    <div class="code-block">
-      <div class="code-block-header"><span class="code-lang">python</span></div>
-<pre>new_ip = change_ip()
-<span class="fn">print</span>(new_ip)  <span class="cm"># '104.244.73.80'</span></pre>
-    </div>
-
-    <h3 class="docs-h3">change_ip_repeatedly(interval, count)</h3>
-    <p class="docs-p">Rotates IP on a schedule. Pass count=0 to run indefinitely.</p>
-    <table class="param-table">
-      <thead>
-        <tr><th>Parameter</th><th>Type</th><th>Description</th></tr>
-      </thead>
-      <tbody>
-        <tr><td>interval</td><td>int</td><td>Seconds between rotations</td></tr>
-        <tr><td>count</td><td>int</td><td>Number of rotations. 0 = indefinite</td></tr>
-      </tbody>
-    </table>
-    <div class="code-block">
-      <div class="code-block-header"><span class="code-lang">python</span></div>
-<pre>change_ip_repeatedly(<span class="num">60</span>, <span class="num">10</span>)   <span class="cm"># Every 60s, 10 times</span>
-change_ip_repeatedly(<span class="num">30</span>, <span class="num">0</span>)    <span class="cm"># Every 30s, forever</span></pre>
-    </div>
-
-    <h3 class="docs-h3">Full example</h3>
-    <div class="code-block">
-      <div class="code-block-header"><span class="code-lang">python</span></div>
-<pre><span class="kw">from</span> tornet <span class="kw">import</span> ma_ip, change_ip, initialize_environment
-
-<span class="cm"># Initialize Tor</span>
-initialize_environment()
-
-<span class="cm"># Print current IP</span>
-<span class="fn">print</span>(<span class="str">f"Current IP: {ma_ip()}"</span>)
-
-<span class="cm"># Rotate and print new IP</span>
-<span class="fn">print</span>(<span class="str">f"New IP:     {change_ip()}"</span>)</pre>
-    </div>
+    <p class="docs-p">The 2.x functions (<code style="font-family:var(--mono)">ma_ip</code>, <code style="font-family:var(--mono)">change_ip</code>, <code style="font-family:var(--mono)">initialize_environment</code>, <code style="font-family:var(--mono)">change_ip_repeatedly</code>) still work, on TorNet's own Tor, with a deprecation warning. They will be removed no earlier than TorNet 4.0.</p>
   </div>
 
-  <!-- DOCKER -->
-  <div class="docs-content" id="doc-docker">
-    <h2 class="docs-h2">Docker</h2>
-    <div class="alert">
-      <strong>UNSUPPORTED IN 2.2.2</strong> — The container runs a plain Tor SOCKS proxy. It does <strong>not</strong> rotate IP addresses: the 2.x rotation loop needs a service manager, which containers do not have. See DOCKER.md in the repository.
-    </div>
-
-    <h3 class="docs-h3">Using docker compose</h3>
+  <div class="docs-content" id="doc-podman">
+    <h2 class="docs-h2">Rootless Podman</h2>
     <div class="code-block">
       <div class="code-block-header"><span class="code-lang">bash</span></div>
-<pre><span class="t-comment"># Clone the repo</span>
-git clone https://github.com/ayadseghairi/tornet.git
+<pre>git clone https://github.com/ayadseghairi/tornet.git
 cd tornet
-
-<span class="t-comment"># Build and run (SOCKS proxy on 127.0.0.1:9050 only)</span>
-docker compose up -d --build</pre>
+podman build --format docker -t tornet .
+podman run -d --name tornet -p 127.0.0.1:9350:9350 tornet</pre>
     </div>
-
     <div class="alert">
-      <strong>NOTE</strong> — The compose file publishes the SOCKS port on the host's loopback address only (<code style="font-family:var(--mono)">127.0.0.1:9050</code>). Do not publish it on all interfaces (<code style="font-family:var(--mono)">-p 9050:9050</code>): anyone who can reach it could use it as an open proxy.
+      <strong>NOTE</strong> — Publish the port on <code style="font-family:var(--mono)">127.0.0.1</code> only. Inside the container Tor accepts connections only from the container's own address, read when the container starts. The image has no Lyrebird, so bridges are refused in the container.
     </div>
   </div>
 
-  <!-- BROWSER -->
-  <div class="docs-content" id="doc-browser">
-    <h2 class="docs-h2">Browser Configuration</h2>
-    <p class="docs-p">Route your browser traffic through TorNet's SOCKS5 proxy.</p>
-
-    <h3 class="docs-h3">Firefox</h3>
-    <p class="docs-p">With TorNet running, configure Firefox to use it as a SOCKS5 proxy:</p>
-
-    <ol style="color:var(--text2);font-size:0.88rem;line-height:2;padding-left:1.5rem;margin-bottom:1.5rem;">
-      <li>Open <strong style="color:var(--text)">Preferences</strong> → <strong style="color:var(--text)">Network Settings</strong></li>
-      <li>Select <strong style="color:var(--text)">Manual proxy configuration</strong></li>
-      <li>Set <strong style="color:var(--text)">SOCKS Host</strong> to <code style="font-family:var(--mono);color:var(--green)">127.0.0.1</code></li>
-      <li>Set <strong style="color:var(--text)">Port</strong> to <code style="font-family:var(--mono);color:var(--green)">9050</code></li>
-      <li>Select <strong style="color:var(--text)">SOCKS v5</strong></li>
-      <li>Check <strong style="color:var(--text)">Proxy DNS when using SOCKS v5</strong></li>
-      <li>Click <strong style="color:var(--text)">OK</strong></li>
-    </ol>
-
-    <h3 class="docs-h3">Verify in browser</h3>
-    <p class="docs-p">Visit <a href="https://check.torproject.org" target="_blank" style="color:var(--green)">check.torproject.org</a> to confirm your traffic is going through Tor.</p>
-
-    <div class="alert">
-      <strong>NOTE</strong> — DNS leaks are prevented when "Proxy DNS" is enabled. Always verify with the Tor Project's checker.
-    </div>
+  <div class="docs-content" id="doc-limits">
+    <h2 class="docs-h2">Limits</h2>
+    <ul style="color:var(--text2);font-size:0.88rem;line-height:2;padding-left:1.5rem;margin-bottom:1.5rem;">
+      <li>Linux only.</li>
+      <li>Only traffic sent to the SOCKS port goes through Tor. TorNet is not a VPN and does not make you anonymous.</li>
+      <li>A new identity does not guarantee a different exit IP.</li>
+      <li>Bridges and proxies may not get past a block, and their use can be detected.</li>
+      <li>See the threat model in the repository for what TorNet does not protect against.</li>
+    </ul>
   </div>
 </div>
 </section>

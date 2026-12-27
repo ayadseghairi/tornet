@@ -1,5 +1,43 @@
 # Changelog
 
+## 3.0.0rc1 (release candidate, not released)
+
+Breaking changes:
+
+- Python 3.11 or newer. Packaging moved to `pyproject.toml`; new dependency
+  `stem==1.8.2` for Tor's control protocol.
+- TorNet now runs its own Tor ("managed mode": its own data directory,
+  SOCKS on `127.0.0.1:9350` by default, never 9050). It no longer runs
+  `sudo` or `systemctl`, and never touches the system Tor service.
+- New commands: `start`, `stop`, `status`, `identity new`, `ip`, `rotate`,
+  `diagnose`, `bridge add|list|remove|clear`.
+- `start` reports CONNECTED only at bootstrap 100%. Otherwise it reports
+  NOT CONNECTED and stops the Tor it started.
+- "Change IP" is now `SIGNAL NEWNYM`, not a service reload. The exit IP may
+  stay the same.
+- The 2.x functions and options still work on top of managed mode and print
+  deprecation warnings. `--auto-fix` only prints install commands.
+- The Docker files are replaced by a `Containerfile` for rootless Podman.
+- The test suite is no longer published.
+
+New:
+
+- System mode (`status --system`, `identity new --system`): read-only use
+  of a running system Tor through its control socket.
+- `tornet diagnose`: local checks, safe to paste into a bug report.
+- Upstream proxies: `--proxy socks5://[USER@]IP:PORT` or
+  `http://[USER@]IP:PORT`, with the password from a prompt or a 0600 file.
+- Bridges with Lyrebird: obfs4 and meek_lite (also through a proxy), and
+  Snowflake without a proxy. WebTunnel, Snowflake through a proxy, and every
+  untested combination are refused.
+- Rootless Podman container (`tornet start --container`).
+- With bridges or a proxy on another machine, Tor logs errors only, and its
+  log is cleared at every start: Tor 0.4.9.18 wrote bridge addresses into
+  its notice log despite `SafeLogging 1`.
+
+What was tested, and what was not: the status table in the README and the
+test records E1–E4 in `docs/tor-reference.md`.
+
 ## 2.2.2 (2026-12-27): security hotfix
 
 This release fixes problems that could reveal your real IP address, leak
