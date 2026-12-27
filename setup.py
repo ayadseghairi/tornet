@@ -8,7 +8,8 @@ setup(
     version='2.1.1',
     packages=find_packages(),
     install_requires=[
-        'requests',
+        # The socks extra (PySocks) is required: without it requests cannot
+        # reach the Tor SOCKS port at all.
         'requests[socks]',
     ],
     entry_points={

@@ -229,15 +229,38 @@ def get_current_ip():
     else:
         return get_ip_direct()
 
+TOR_SOCKS_HOST = "127.0.0.1"
+TOR_SOCKS_PORT = 9050
+IP_CHECK_URL = "https://api.ipify.org"
+
+
+def tor_proxies(host=TOR_SOCKS_HOST, port=TOR_SOCKS_PORT):
+    """Proxy settings for requests.
+
+    socks5h (not socks5) makes the proxy resolve hostnames, so DNS
+    lookups go through Tor instead of the local resolver.
+    """
+    url = f"socks5h://{host}:{port}"
+    return {"http": url, "https": url}
+
+
+def tor_session():
+    """A requests session that can only route through the Tor SOCKS port.
+
+    trust_env=False stops HTTP(S)_PROXY, ALL_PROXY and NO_PROXY from the
+    environment from replacing or bypassing the Tor proxy.
+    """
+    session = requests.Session()
+    session.trust_env = False
+    session.proxies = tor_proxies()
+    return session
+
+
 def get_ip_via_tor():
     """Get IP address via Tor proxy"""
-    url = 'https://api.ipify.org'
-    proxies = {
-        'http': 'socks5://127.0.0.1:9050',
-        'https': 'socks5://127.0.0.1:9050'
-    }
     try:
-        response = requests.get(url, proxies=proxies, timeout=10)
+        with tor_session() as session:
+            response = session.get(IP_CHECK_URL, timeout=10)
         response.raise_for_status()
         return response.text.strip()
     except requests.RequestException:
