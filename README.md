@@ -114,6 +114,9 @@ tornet start --proxy socks5://alice@127.0.0.1:1080 --proxy-password-file ~/.conf
   `ssh -D 1080 you@server` and then
   `tornet start --proxy socks5://127.0.0.1:1080` (not tested by TorNet yet).
 - `https://` proxies are refused: Tor only speaks plain HTTP CONNECT.
+- A proxy that is a Tor SOCKS port on this machine is refused (TorNet's
+  own port, 9050 for the tor service, 9150 for Tor Browser): Tor through
+  Tor is not supported.
 - Bridges through a proxy: see [Bridges](#bridges); untested combinations
   are refused.
 

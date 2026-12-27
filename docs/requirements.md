@@ -137,7 +137,7 @@ proxy does not hide.
 | RP4 | How the password reaches Tor is documented. Tor's control interface can return it to anyone holding the control cookie (`GETCONF`). When a transport is used, Tor passes the proxy to Lyrebird in the `TOR_PT_PROXY` environment variable, password included (pt-spec, configuration-environment). The user and root can read that variable. |
 | RP5 | SOCKS5 user name and password: 1–255 characters each (S1 line 1006). HTTP: the user name must not contain `:`. No control characters in either. |
 | RP6 | HOST must be an IPv4 literal (Tor resolves hostnames outside Tor, E1). Not `0.0.0.0`, not multicast, not broadcast. The port is required, 1–65535. |
-| RP7 | The proxy must not be TorNet's own SOCKS port on loopback. |
+| RP7 | The proxy must not be a Tor SOCKS port on this machine: TorNet's own SOCKS port, 9050 (the tor service) or 9150 (Tor Browser), on a loopback address or TorNet's listen address. Tor through Tor is refused. For a proxy on another machine TorNet cannot know what listens on a port, so remote addresses are not checked. |
 | RP8 | Fail closed: the proxy is in Tor's configuration from the first moment, and Tor is never started or retried without it. Timeouts and errors follow RM5. |
 | RP9 | Only proxy and transport combinations that reached bootstrap 100% in a capture test are allowed. All others are refused with a message saying they are not supported. |
 

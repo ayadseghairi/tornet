@@ -41,7 +41,7 @@ def build_options(socks_port=None, timeout=None, foreground=False, tor_binary=No
     scheme = None
     if proxy:
         p = proxymod.parse(proxy)
-        proxymod.check_not_own_socks(p, opts.socks_host, opts.socks_port)
+        proxymod.check_not_tor_socks(p, opts.socks_host, opts.socks_port)
         if proxy_password is not None:
             if not p.username:
                 from .errors import ConfigError
