@@ -6,7 +6,7 @@ and its text was read; the SHA-256 prefix identifies the exact copy read.
 Anything not backed by a source in the **Opened** table is marked
 "not verified" where it is used.
 
-All sources were opened on 2026-12-27 (UTC).
+All sources were opened on 2026-12-27 (UTC). S23 is a local file.
 
 ## Opened
 
@@ -33,6 +33,20 @@ All sources were opened on 2026-12-27 (UTC).
 | S19 | PyPI JSON API for `stem` and `aiostem`: <https://pypi.org/pypi/stem/json>, <https://pypi.org/pypi/aiostem/json> | 200 | (not hashed) |
 | S20 | GitHub REST API for `torproject/stem` and `morian/aiostem` (repository metadata, tags, commits, contributors) | 200 | (not hashed) |
 | S21 | GitHub issues #9, #10 and #15 of `ayadseghairi/tornet`, read with `gh issue view` | 200 | (not hashed) |
+| S22 | RFC 1928, SOCKS Protocol Version 5: <https://www.rfc-editor.org/rfc/rfc1928.txt> | 200 | `ddc2916419a52bed` |
+| S23 | OpenSSH `ssh(1)` manual page, installed locally from `openssh-clients-10.6p1-1.fc45` (rendered with `man ssh`) | local file | `a16e4e5d5e4e86c0` |
+
+S1 was opened again at 2026-12-27T17:57:37Z for the `Socks5Proxy` options.
+The copy was the same (same SHA-256 prefix).
+
+## Experiments
+
+Observed behaviour, not documentation. Each result holds for the Tor version
+and setup listed. Other versions or setups are **not verified**.
+
+| ID | What was run | Where the result is used |
+|----|--------------|--------------------------|
+| E1 | Tor 0.4.9.18 with `Socks5Proxy` in an isolated network namespace, with the traffic captured, on 2026-12-27. Six cases: proxy up, proxy stopped, wrong port, connection refused, a server that is not SOCKS, and a proxy hostname. Method and results: [tor-reference.md, Upstream SOCKS5 proxy](tor-reference.md#upstream-socks5-proxy-observed-behaviour-e1). | tor-reference.md, threat-model.md, requirements.md |
 
 ## Tried but not opened
 

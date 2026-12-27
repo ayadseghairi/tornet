@@ -32,6 +32,7 @@ Rules for this document:
 | `UseBridges 0\|1` | 1 when the user has added bridges. | Tor will "fetch descriptors for each bridge listed in the "Bridge" config lines, and use these relays as both entry guards and directory guards." Default 0. | S1 line 1731 |
 | `Bridge [transport] IP:ORPort [fingerprint]` | One line per obfs4 bridge the user added. | With UseBridges, Tor uses that relay as a bridge. If `transport` is given, "it must match a ClientTransportPlugin line". "Tor passes any "key=val" settings to the pluggable transport proxy as per-connection arguments". | S1 line 1076 |
 | `ClientTransportPlugin transport exec path-to-binary [options]` | `ClientTransportPlugin obfs4 exec <path to lyrebird>`. | In this form Tor "launches the pluggable transport proxy executable in path-to-binary using options as its command-line options, and forwards its traffic to it." | S1 line 347 |
+| `Socks5Proxy host[:port]` | Only with `tornet start --proxy socks5://IP:PORT`: `Socks5Proxy IP:PORT`. TorNet always writes an IP literal and an explicit port (see E1). | "Tor will make all OR connections through the SOCKS 5 proxy at host:port (or host:1080 if port is not specified)." | S1 line 999 |
 
 ### Options TorNet 3.0 will read but never set on system Tor
 
@@ -52,6 +53,8 @@ looks for a control socket or port it is allowed to use.
 | `ControlPort` with `WorldWritable`, or on a non-loopback address | It would let other users or hosts control Tor. | S1 line 416 |
 | `DisableNetwork` | Not planned for 3.0. Note: "Tor will make still certain network-related calls (like DNS lookups) as a part of its configuration process, even if DisableNetwork is set", and "we don't listen for or accept any connections other than controller connections". | S1 line 558 |
 | `SocksPolicy` | Only used by the Docker image (loopback publishing). The manual says "Any address not matched by some entry in the policy is accepted", so a policy must end with a reject-all rule. | S1 line 1480 |
+| `Socks5ProxyUsername`, `Socks5ProxyPassword` | 3.0.0 supports proxies without authentication only, so TorNet never stores a proxy password. If set, Tor will "authenticate to the SOCKS 5 server using username and password in accordance to RFC 1929". | S1 lines 1004, 1006 |
+| `Socks4Proxy`, `HTTPSProxy`, `HTTPProxy` | Out of scope for 3.0.0: only SOCKS5 is supported. `HTTPProxy` is "DEPRECATED: As of 0.3.1.0-alpha you should use HTTPSProxy." | S1 lines 995, 669, 657 |
 | `ClientOnly` | Not needed. The manual says "Tor is a client unless ORPort, ExtORPort, or DirPort are configured." | S1 line 1157 |
 | `__OwningControllerProcess` | Not used for the default detached `start`. A later foreground mode may use it. It "will cause Tor to poll for the existence of a process with that PID, and exit if it does not find such a process". It is documented in the control spec, **not** in the manual (no `[[__OwningControllerProcess]]` entry in S1). | [S5, special config options](https://spec.torproject.org/control-spec/implementation-notes.html#special-config-options); [S3, TAKEOWNERSHIP](https://spec.torproject.org/control-spec/commands.html#takeownership) |
 
@@ -100,6 +103,98 @@ replied and must not promise a new exit IP.
 warning can name the relay or bridge Tor failed to reach. When bridges are in
 use, that is the bridge address. TorNet must redact both fields before showing
 or logging a bootstrap warning (see [threat-model.md](threat-model.md), G4).
+
+## Upstream SOCKS5 proxy: observed behaviour (E1)
+
+The manual (S1 line 999) says only that Tor makes "all OR connections"
+through the proxy. It does not say whether any other connection (such as a
+directory fetch or a DNS lookup) can bypass it, or what Tor does with a proxy
+hostname. These points were therefore tested on Tor 0.4.9.18. They are
+observations, not documented guarantees.
+
+**Method.**
+- Tor ran in an isolated network namespace (made with `pasta`) with a fresh
+  DataDirectory each run and this torrc:
+  `DataDirectory`, `SocksPort 127.0.0.1:9350`, `Socks5Proxy <value>`, `Log notice file`.
+- The proxy ran outside the namespace: a minimal test SOCKS5 server (no
+  authentication, CONNECT only). Inside the namespace, only loopback ports
+  1080–1082 were forwarded to it.
+- The systemd-resolved socket was hidden, so any DNS lookup had to appear as
+  a packet.
+- Two captures ran: every interface inside the namespace, and the
+  namespace's external interface.
+- A positive control first checked that a DNS lookup and a direct TCP
+  connection from inside the namespace do appear in both captures.
+
+**Results.** "Other traffic" means any packet that is not loopback traffic to
+the proxy port or to Tor's own SOCKS port, ignoring the kernel's IPv6
+interface setup messages (router solicitation, neighbour discovery, MLD) and
+one ARP reply.
+
+| Case | `Socks5Proxy` | Bootstrap | Other traffic inside | Other traffic outside |
+|------|---------------|-----------|----------------------|-----------------------|
+| Proxy up | `127.0.0.1:1080`, proxy running | 100% after 14 s. A request through Tor's SOCKS port then reported `"IsTor":true` | none | none |
+| Proxy stopped | `127.0.0.1:1080`, proxy stopped | stuck at 4% for 90 s | none | none |
+| Wrong port | `127.0.0.1:1081`, nothing listening | stuck at 4% for 90 s | none | none |
+| Connection refused | `127.0.0.1:1084`, port not forwarded | stuck at 3% for 60 s, after 30 refused attempts | none | none |
+| Not a SOCKS server | `127.0.0.1:1082`, server answers with HTTP | stuck at 4% for 90 s | none | none |
+| Hostname | `proxy-test.invalid:1080` | Tor exited at startup | **4 DNS queries** for `proxy-test.invalid` | none (DNS went to the local resolver address) |
+
+Notes:
+
+- In the "not a SOCKS server" case, Tor logged 30 warnings that the server
+  does not support any of its available authentication methods.
+- Only the "connection refused" case produced a `Problem bootstrapping`
+  warning. The "stopped", "wrong port" and "not a SOCKS server" cases
+  produced none in 90 s. TorNet therefore cannot wait for Tor to report a
+  proxy failure: its own bootstrap timeout (requirement R9.3) must report
+  NOT CONNECTED.
+- In the "stopped" and "wrong port" cases, the namespace's port forwarder
+  accepted the connection and then closed it, so Tor logged "Connected to
+  proxy" (4%). On a normal host the connection is refused, as in the
+  "connection refused" case.
+- In the "connection refused" case, Tor logged "The connection to the SOCKS5
+  proxy server at 127.0.0.1:1084 just failed. Make sure that the proxy server
+  is up and running." It also logged a `Problem bootstrapping` warning with
+  `CONNECTREFUSED`.
+- In the "hostname" case, Tor exited with "Socks5Proxy failed to parse or
+  resolve. Please fix." Tor **resolves a proxy hostname with the system
+  resolver, outside Tor and outside the proxy**. That is a DNS leak, so
+  TorNet accepts IP literals only.
+- In none of the failure cases did Tor fall back to a direct connection
+  during the test period. Longer periods are **not verified**.
+- The SOCKS5 CONNECT requests Tor sent to the proxy were readable in the
+  capture. Wireshark decoded each relay's IP address and port. An observer
+  between the user and the proxy can therefore see which Tor relays are
+  being contacted (see the threat model).
+- Tor's warnings name relays by IP address and fingerprint. With bridges they
+  would name bridges. TorNet must not copy Tor's log lines into its own
+  output unredacted.
+
+**Not verified.**
+- Using `Socks5Proxy` together with bridges or `ClientTransportPlugin`.
+  TorNet 3.0.0 will refuse that combination until it has been tested.
+- IPv6 proxy addresses.
+- Proxies on other hosts.
+- Tor versions other than 0.4.9.18.
+
+### SOCKS5 has no encryption of its own
+
+RFC 1928 (S22, section 4) says SOCKS requests are protected only "If the
+negotiated method includes encapsulation for purposes of integrity checking
+and/or confidentiality". Tor's proxy connection without authentication uses
+the method `X'00' NO AUTHENTICATION REQUIRED`, and RFC 1928 defines no
+encapsulation for it. E1 confirms this: the CONNECT requests were readable
+plain text.
+
+A local encrypted tunnel solves this: `ssh -D 127.0.0.1:1080 -N user@server`.
+The `ssh(1)` manual (S23) says `-D` "Specifies a local "dynamic"
+application-level port forwarding", in which "ssh will act as a SOCKS
+server" and connections are "forwarded over the secure channel". `-N` means
+"Do not execute a remote command". Binding to `127.0.0.1` keeps the SOCKS
+port local. The SSH server's operator still sees the user's IP address and
+the Tor relays they connect to. Running such a tunnel through TorNet is
+**not verified** by E1 (E1 used a local test proxy, not SSH).
 
 ## Pluggable transports: obfs4 with Lyrebird
 
