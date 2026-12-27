@@ -451,7 +451,7 @@
 
   <div id="hero">
     <div class="grid-bg"></div>
-    <div class="hero-badge">Open Source · Linux · MIT License</div>
+    <div class="hero-badge">3.0.0rc1 release candidate · stable: 2.2.2</div>
 
     <h1 class="hero-title">
       <span class="green">Tor</span>Net<span class="dim">.</span>
@@ -460,9 +460,10 @@
 
     <div class="hero-install">
       <span class="prompt">$</span>
-      <code>pipx install python-tornet</code>
-      <button class="copy-btn" onclick="copyToClipboard('pipx install python-tornet', this)"><i class='bx bx-copy'></i></button>
+      <code>pipx install python-tornet==3.0.0rc1</code>
+      <button class="copy-btn" onclick="copyToClipboard('pipx install python-tornet==3.0.0rc1', this)"><i class='bx bx-copy'></i></button>
     </div>
+    <p class="hero-sub" style="font-size:0.9rem;margin-top:-1rem">This site describes 3.0.0rc1, a release candidate for testing. The stable version is 2.2.2 (<code style="font-family:var(--mono)">pipx install python-tornet</code>), which works differently: see its <a href="https://github.com/ayadseghairi/tornet/blob/v2.2.2/README.md" style="color:var(--green)">README</a>.</p>
 
     <div class="hero-btns">
       <button class="btn-primary" onclick="showSection('docs')">Documentation</button>
@@ -588,9 +589,12 @@ sudo pacman -S tor</pre>
     <div class="code-block">
       <div class="code-block-header">
         <span class="code-lang">bash</span>
-        <button class="code-copy" onclick="copyToClipboard('pipx install python-tornet', this)"><i class='bx bx-copy'></i></button>
+        <button class="code-copy" onclick="copyToClipboard('pipx install python-tornet==3.0.0rc1', this)"><i class='bx bx-copy'></i></button>
       </div>
-      <pre>pipx install python-tornet</pre>
+      <pre>pipx install python-tornet==3.0.0rc1</pre>
+    </div>
+    <div class="alert alert-info">
+      <strong>RELEASE CANDIDATE</strong> — 3.0.0rc1 is a pre-release for testing. The stable version is 2.2.2: <code style="font-family:var(--mono)">pipx install python-tornet</code> without a version installs 2.2.2, because pip skips pre-releases unless you ask for one.
     </div>
 
     <h3 class="docs-h3">Check your setup</h3>
