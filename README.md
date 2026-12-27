@@ -18,9 +18,23 @@ yay -S python-tornet  # Arch Linux
 tornet --interval 60 --count 10   # Change IP every 60s, 10 times
 tornet --interval 60 --count 0    # Change IP indefinitely
 tornet --ip                        # Show current IP
-tornet --stop                      # Stop all processes
+tornet --stop                      # Stop TorNet loops (Tor keeps running)
 tornet --auto-fix                  # Fix missing dependencies
 ```
+
+## Safety notes
+
+- Only traffic from applications you configure to use the SOCKS port
+  (`127.0.0.1:9050`) goes through Tor. Everything else on your machine
+  connects directly.
+- TorNet does not make you anonymous. Changing the exit IP does not by
+  itself increase anonymity. For browsing, use Tor Browser.
+- `tornet --ip` only checks through Tor. If Tor is not reachable it fails
+  and never falls back to a direct connection.
+- Since 2.2.2, `--stop` and Ctrl+C never stop the system Tor service.
+- Docker is unsupported in 2.2.2 (plain Tor proxy, no IP rotation): see
+  [DOCKER.md](DOCKER.md).
+- Tested on Python 3.15 only. See [CHANGELOG.md](CHANGELOG.md).
 
 ## Verify Your IP
 ```bash

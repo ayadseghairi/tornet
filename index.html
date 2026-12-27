@@ -555,8 +555,8 @@
       </div>
       <div class="feature-card">
         <div class="feature-icon"><i class='bx bxl-docker'></i></div>
-        <div class="feature-title">Docker Support</div>
-        <div class="feature-desc">Official Dockerfile and docker-compose for isolated, reproducible deployments.</div>
+        <div class="feature-title">Docker (unsupported in 2.2.2)</div>
+        <div class="feature-desc">The container runs a plain Tor SOCKS proxy on 127.0.0.1 only. It does not rotate IPs yet.</div>
       </div>
       <div class="feature-card">
         <div class="feature-icon"><i class='bx bx-wrench'></i></div>
@@ -672,7 +672,7 @@ brew install tor</pre>
         <tr><td>--ip</td><td>flag</td><td>Display your current Tor exit node IP address</td></tr>
         <tr><td>--interval &lt;sec&gt;</td><td>integer</td><td>Seconds between each IP rotation</td></tr>
         <tr><td>--count &lt;n&gt;</td><td>integer</td><td>Number of rotations. 0 = run indefinitely</td></tr>
-        <tr><td>--stop</td><td>flag</td><td>Stop all running TorNet processes</td></tr>
+        <tr><td>--stop</td><td>flag</td><td>Stop TorNet rotation loops started by you. Does not stop Tor.</td></tr>
         <tr><td>--auto-fix</td><td>flag</td><td>Automatically install missing dependencies</td></tr>
       </tbody>
     </table>
@@ -689,7 +689,7 @@ brew install tor</pre>
 <span class="t-comment"># Rotate every 30s indefinitely</span>
 <span class="t-prompt">$</span> tornet --interval 30 --count 0
 
-<span class="t-comment"># Stop all TorNet processes</span>
+<span class="t-comment"># Stop TorNet rotation loops (Tor keeps running)</span>
 <span class="t-prompt">$</span> tornet --stop
 
 <span class="t-comment"># Fix broken dependencies</span>
@@ -775,31 +775,23 @@ initialize_environment()
   <!-- DOCKER -->
   <div class="docs-content" id="doc-docker">
     <h2 class="docs-h2">Docker</h2>
-    <p class="docs-p">TorNet ships with an official Dockerfile and docker-compose configuration for isolated deployments.</p>
+    <div class="alert">
+      <strong>UNSUPPORTED IN 2.2.2</strong> — The container runs a plain Tor SOCKS proxy. It does <strong>not</strong> rotate IP addresses: the 2.x rotation loop needs a service manager, which containers do not have. See DOCKER.md in the repository.
+    </div>
 
-    <h3 class="docs-h3">Using docker-compose</h3>
+    <h3 class="docs-h3">Using docker compose</h3>
     <div class="code-block">
       <div class="code-block-header"><span class="code-lang">bash</span></div>
 <pre><span class="t-comment"># Clone the repo</span>
 git clone https://github.com/ayadseghairi/tornet.git
 cd tornet
 
-<span class="t-comment"># Build and run with docker-compose</span>
-docker compose up --build</pre>
-    </div>
-
-    <h3 class="docs-h3">Using Docker directly</h3>
-    <div class="code-block">
-      <div class="code-block-header"><span class="code-lang">bash</span></div>
-<pre><span class="t-comment"># Build the image</span>
-docker build -t tornet .
-
-<span class="t-comment"># Run with interval and count</span>
-docker run --rm tornet --interval 60 --count 5</pre>
+<span class="t-comment"># Build and run (SOCKS proxy on 127.0.0.1:9050 only)</span>
+docker compose up -d --build</pre>
     </div>
 
     <div class="alert">
-      <strong>NOTE</strong> — Docker deployments expose the SOCKS5 proxy on port 9050. Map it with <code style="font-family:var(--mono)">-p 9050:9050</code> if you need host access.
+      <strong>NOTE</strong> — The compose file publishes the SOCKS port on the host's loopback address only (<code style="font-family:var(--mono)">127.0.0.1:9050</code>). Do not publish it on all interfaces (<code style="font-family:var(--mono)">-p 9050:9050</code>): anyone who can reach it could use it as an open proxy.
     </div>
   </div>
 
