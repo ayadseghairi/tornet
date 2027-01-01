@@ -256,6 +256,36 @@ tool fails. In short:
 
 Read the full [threat model](https://github.com/ayadseghairi/tornet/blob/v3.0.0rc1/docs/threat-model.md). To report a security
 problem, see [SECURITY.md](https://github.com/ayadseghairi/tornet/blob/v3.0.0rc1/SECURITY.md); please do not open a public issue.
+## 💚 Support TorNet
+
+TorNet is an open-source project developed to make using the Tor network easier and more accessible.
+
+If you find TorNet useful, consider supporting its development with a crypto donation. Your contribution helps maintain the project, improve existing features, and support future development.
+
+### ₮ Donate with USDT
+
+You can support TorNet using USDT on the following networks:
+
+| Network | USDT Address |
+|---|---|
+| **TRC20 (TRON)** | `TYdwrQ7ynqwMQUNuXkMPzzmZLzFwS2US5E` |
+| **BEP20 (BNB Smart Chain)** | `0x345208ff96ef23cb887f16b291047484e1283b4c` |
+
+### ⚠️ Important
+
+- Make sure you select the correct network before sending your donation.
+- Only send **USDT** to the addresses listed above.
+- Do not send TRC20 USDT through BEP20, or BEP20 USDT through TRC20.
+- Sending funds through an unsupported network or asset may result in permanent loss.
+- Always verify the address and network before confirming your transaction.
+
+### 🙏 Thank You!
+
+Every contribution, regardless of its size, is greatly appreciated.
+
+Your support helps keep **TorNet open-source, maintained, and continuously improving.**
+
+**Thank you for supporting independent open-source development!** ❤️
 
 ## License
 
